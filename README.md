@@ -47,15 +47,21 @@ Nginx 和 PostgreSQL 实现日志处理、容器化部署、
 课程要求的基础环境为 Ubuntu 22.04、
 Docker 24 和 Docker Compose v2。
 
-本项目开发测试环境：
+当前交付测试环境：
 
 - Ubuntu 22.04
-- Docker 29.1.3
+- Docker Engine 24.0.9
 - Docker Compose 2.40.3
 - Bash 5.1
 - 2 vCPU
 - 4 GB 内存规格
 - 40 GB 磁盘
+
+早期开发使用 Docker 29.1.3，当前服务器已切换到课程要求的
+Docker 24.0.9。Docker 24 使用独立数据目录
+`/var/lib/docker24-logops`，由 systemd 管理并随系统启动。
+命令行程序位于 `/usr/local/bin/docker`，实际程序目录为
+`/opt/docker-24.0.9`。日常继续使用 `docker` 和 `docker compose`。
 
 还需具备 awk、sed、grep、openssl、curl、
 ss、flock、cron 等工具。
@@ -81,7 +87,32 @@ docker image inspect nginx:1.31.8 postgres:16-alpine
 
 ## 4. 快速部署
 
-获取完整 Git 仓库后，进入 logops 项目目录，
+### 离线交付包导入
+
+在已安装 Docker 24、Compose v2 和上述依赖的 Ubuntu 22.04
+环境中，将交付目录放到本机，进入该目录后执行：
+
+```bash
+sha256sum -c SHA256SUMS
+docker load -i logops-images.tar.gz
+git clone logops-source.bundle logops
+cd logops
+```
+
+新版 Git bundle 包含 HEAD，普通 clone 会自动检出代码。
+如果使用 2026-11-26 早期导出的旧包，请显式指定分支：
+
+```bash
+git clone -b master logops-source.bundle logops
+```
+
+交付包同时提供 `logops-source.tar.gz`，可用
+`tar -xzf logops-source.tar.gz` 解压源码。
+现场展示 Git 提交记录时使用 bundle 克隆方式。
+
+### 三条命令部署
+
+进入克隆得到的 logops 项目目录，
 执行以下三条命令：
 
 ```bash
@@ -115,6 +146,44 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SERVER_IP
 
 http://127.0.0.1:18080
 
+### 现场演示顺序
+
+提前完成依赖检查和离线镜像导入。按任务书规定的六步进行演示：
+
+1. 运行 `git log --oneline -10`、`ls -la`，展示项目结构和部署命令。
+2. 连续执行两次 `./init.sh`，确认第二次提示已存在并跳过。
+3. 执行以下命令生成十万行固定样例日志并分析，打开两份输出核对指标。
+
+   ```bash
+   ./generate_logs.sh
+   ./analyze.sh --log data/logs/access.log --top 10 --out out/baseline
+   ```
+
+4. 执行 `./deploy.sh`，等待 healthy 后打开页面。默认看板展示前一天的
+   每日日志，固定十万行实验报告位于 `out/baseline/`，核对时使用对应输入。
+5. 执行 `docker compose stop web` 后立即运行 `./check.sh; echo $?`，
+   展示退出码 1 和 `out/alert.log`，随后用 `./recover.sh` 恢复服务。
+   每五分钟的自动恢复任务也会启动故障容器，演示时应连续完成这一步。
+6. 执行 `docker inspect "$(docker compose ps -q web)"` 查看 Mounts，
+   再用 `docker compose down` 和 `docker compose up -d --wait` 重建容器，
+   核对日志、报告及数据库数据。保留数据时使用不带 `-v` 的 down。
+
+### 重新生成交付包
+
+提交最终代码到 Git 后执行 `./export.sh`。脚本导出已提交源码、
+可直接克隆的 Git bundle、基础镜像、当前 Web 镜像和校验文件。
+输出目录默认位于项目同级，文件名含导出时间。
+
+```bash
+./export.sh
+# 也可指定一个尚不存在的目录
+./export.sh --out /home/ecs-user/logops-delivery-final
+```
+
+交付包只包含公开源码和镜像。实际 `.env`、数据库内容和运行日志
+保存在服务器及个人维护备份中。源码包通过 `git archive` 生成，
+Git bundle 导出当前分支及其提交历史。
+
 ## 5. 项目目录结构
 
 ```text
@@ -128,6 +197,7 @@ logops/
 ├── recover.sh
 ├── deploy.sh
 ├── install_cron.sh
+├── export.sh
 ├── cleanup.sh
 ├── archive_container_logs.sh
 ├── backup_db.sh

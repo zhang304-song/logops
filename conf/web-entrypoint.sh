@@ -5,6 +5,8 @@ set -eu
 : "${WEB_INTERNAL_PORT:?未设置容器内部端口}"
 
 # 将配置模板中的端口变量替换为实际值
+# envsubst 需要接收字面量变量名，由它执行替换。
+# shellcheck disable=SC2016
 envsubst '${WEB_INTERNAL_PORT}' \
     < /etc/logops/conf/nginx.conf \
     > /tmp/logops-nginx.conf
