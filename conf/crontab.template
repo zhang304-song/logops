@@ -1,3 +1,4 @@
 */5 * * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash ./recover.sh >> out/cron_check.log 2>&1 # LOGOPS_CRON_CHECK
 5 0 * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash ./daily_report.sh >> out/cron_daily.log 2>&1 # LOGOPS_CRON_DAILY
 0 2 * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash -c './archive_container_logs.sh && ./cleanup.sh --apply' >> out/cron_cleanup.log 2>&1 # LOGOPS_CRON_CLEANUP
+0 1 * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash ./backup_db.sh >> out/cron_backup.log 2>&1 # LOGOPS_CRON_BACKUP
