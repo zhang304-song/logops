@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogOps 日志分析与运维平台</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f3f6fa;
+            color: #25364b;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        header {
+            background: #193149;
+            color: white;
+            padding: 28px 5%;
+        }
+
+        header h1 { margin: 0 0 8px; }
+        header p { margin: 0; color: #b8ccdf; }
+
+        main {
+            max-width: 1440px;
+            margin: auto;
+            padding: 28px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        button, .download {
+            background: #356c9b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 18px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .card, .panel {
+            background: white;
+            border: 1px solid #dfe6ed;
+            border-radius: 10px;
+            padding: 22px;
+        }
+
+        .metric-name {
+            font-size: 14px;
+            color: #687b90;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .error-value { color: #b85c58; }
+
+        .panel { margin-bottom: 20px; }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .bar-item { margin-bottom: 15px; }
+
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            margin-bottom: 7px;
+            overflow-wrap: anywhere;
+        }
+
+        .bar-track {
+            height: 9px;
+            background: #edf1f5;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: #5286b1;
+            border-radius: 4px;
+        }
+
+        .downloads {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #trend {
+            width: 100%;
+            height: auto;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #8291a1;
+            font-size: 13px;
+        }
+
+        @media (max-width: 850px) {
+            .metrics { grid-template-columns: 1fr 1fr; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>LogOps 日志分析与运维平台</h1>
+    <p>Unix & Linux · Shell · Docker · Nginx</p>
+</header>
+
+<main>
+
+    <div class="toolbar">
+        <span id="message" aria-live="polite">正在加载统计数据...</span>
+        <button id="refresh" onclick="loadData()">刷新数据</button>
+    </div>
+
+    <!-- 核心统计指标 -->
+    <section class="metrics">
+
+        <div class="card">
+            <div class="metric-name">总请求数</div>
+            <div class="metric-value" id="total">--</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-name">独立 IP 数</div>
+            <div class="metric-value" id="ips">--</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-name">5xx 错误数</div>
+            <div class="metric-value error-value" id="errors">--</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-name">5xx 错误率</div>
+            <div class="metric-value error-value" id="rate">--</div>
+        </div>
+
+    </section>
+
+    <!-- 访问趋势 -->
+    <section class="panel">
+        <h2>24 小时访问趋势</h2>
+        <svg id="trend" viewBox="0 0 900 280"
+             role="img" aria-label="24小时访问量折线图"></svg>
+    </section>
+
+    <div class="grid">
+
+        <section class="panel">
+            <h2>热门访问页面</h2>
+            <div id="topUrls"></div>
+        </section>
+
+        <section class="panel">
+            <h2>HTTP 状态码分布</h2>
+            <div id="statuses"></div>
+        </section>
+
+    </div>
+
+    <section class="panel">
+        <h2>5xx 服务器错误分析</h2>
+        <div id="errorDetails"></div>
+    </section>
+
+    <!-- 报告下载 -->
+    <section class="panel">
+        <h2>分析报告与数据文件</h2>
+
+        <div class="downloads">
+            <a class="download" href="/report/report.md" download>
+                下载分析报告
+            </a>
+
+            <a class="download" href="/report/summary.csv" download>
+                下载 CSV 数据
+            </a>
+
+            <a class="download" href="/report/errors_5xx.log" download>
+                下载错误日志
+            </a>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    LogOps | Unix 与 Linux 系统课程设计
+</footer>
+
+<script>
+    const $ = id => document.getElementById(id);
+    const format = n => n.toLocaleString("zh-CN");
+
+    // HTTP 状态码含义
+    const statusNames = {
+        "200": "200 请求成功",
+        "301": "301 永久重定向",
+        "304": "304 资源未修改",
+        "403": "403 禁止访问",
+        "404": "404 资源不存在",
+        "500": "500 服务器内部错误",
+        "503": "503 服务不可用"
+    };
+
+    // 解析 M2 生成的 CSV 文件
+    function parseCSV(text) {
+        const lines = text.trim().split(/\r?\n/);
+
+        if (lines.shift() !== "category,key,value") {
+            throw new Error("CSV 表头不正确");
+        }
+
+        return lines.filter(line => line.trim()).map(line => {
+            const match = line.match(
+                /^([^,]+),(?:"((?:[^"]|"")*)"|([^,]*)),([0-9]+)$/
+            );
+
+            if (!match) {
+                throw new Error("CSV 数据格式异常");
+            }
+
+            return {
+                category: match[1],
+                key: (match[2] ?? match[3]).replace(/""/g, '"'),
+                value: Number(match[4])
+            };
+        });
+    }
+
+    // 绘制横向柱状图
+    function drawBars(id, rows, useStatusNames = false) {
+        const container = $(id);
+        container.replaceChildren();
+
+        if (!rows.length) {
+            container.textContent = "暂无相关记录";
+            return;
+        }
+
+        const max = Math.max(1, ...rows.map(r => r.value));
+
+        rows.forEach(row => {
+            const item = document.createElement("div");
+            item.className = "bar-item";
+
+            const label = document.createElement("div");
+            label.className = "bar-label";
+
+            const name = document.createElement("span");
+            name.textContent = useStatusNames
+                ? statusNames[row.key] || row.key
+                : row.key;
+
+            const value = document.createElement("span");
+            value.textContent = format(row.value);
+
+            label.append(name, value);
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+
+            const fill = document.createElement("div");
+            fill.className = "bar-fill";
+            fill.style.width = `${row.value / max * 100}%`;
+
+            if (useStatusNames) {
+                if (row.key.startsWith("5")) {
+                    fill.style.background = "#bd6863";
+                } else if (row.key.startsWith("4")) {
+                    fill.style.background = "#c6a05b";
+                } else if (row.key.startsWith("2")) {
+                    fill.style.background = "#569784";
+                }
+            }
+
+            track.append(fill);
+            item.append(label, track);
+            container.append(item);
+        });
+    }
+
+    // 创建 SVG 图形元素
+    function svgElement(tag, attrs, text = "") {
+        const element = document.createElementNS(
+            "http://www.w3.org/2000/svg", tag
+        );
+
+        Object.entries(attrs).forEach(([key, value]) => {
+            element.setAttribute(key, value);
+        });
+
+        element.textContent = text;
+        return element;
+    }
+
+    // 绘制24小时访问量折线图
+    function drawTrend(rows) {
+        const svg = $("trend");
+        svg.replaceChildren();
+
+        rows = [...rows].sort((a, b) =>
+            a.key.localeCompare(b.key)
+        );
+
+        const left = 65;
+        const right = 870;
+        const top = 20;
+        const bottom = 240;
+
+        const peak = Math.max(1, ...rows.map(r => r.value));
+        const max = Math.ceil(peak / 1000) * 1000;
+
+        const x = i =>
+            left + i * (right - left) / (rows.length - 1);
+
+        const y = value =>
+            bottom - value / max * (bottom - top);
+
+        // 绘制水平参考线
+        for (let i = 0; i <= 4; i++) {
+            const value = max * i / 4;
+            const py = y(value);
+
+            svg.append(svgElement("line", {
+                x1: left, y1: py,
+                x2: right, y2: py,
+                stroke: "#e3e9ef"
+            }));
+
+            svg.append(svgElement("text", {
+                x: left - 12, y: py + 4,
+                "text-anchor": "end",
+                "font-size": 12,
+                fill: "#728397"
+            }, format(value)));
+        }
+
+        // 绘制折线
+        const points = rows.map((r, i) =>
+            `${x(i)},${y(r.value)}`
+        ).join(" ");
+
+        svg.append(svgElement("polyline", {
+            points: points,
+            fill: "none",
+            stroke: "#427eae",
+            "stroke-width": 3,
+            "stroke-linejoin": "round"
+        }));
+
+        // 绘制数据点和小时标签
+        rows.forEach((row, i) => {
+            const dot = svgElement("circle", {
+                cx: x(i),
+                cy: y(row.value),
+                r: 3.5,
+                fill: "#427eae"
+            });
+
+            dot.append(svgElement("title", {},
+                `${row.key}：${format(row.value)} 次请求`
+            ));
+
+            svg.append(dot);
+
+            if (i % 3 === 0 || i === 23) {
+                svg.append(svgElement("text", {
+                    x: x(i), y: 263,
+                    "text-anchor": "middle",
+                    "font-size": 12,
+                    fill: "#728397"
+                }, row.key));
+            }
+        });
+    }
+
+    // 读取分析结果并更新网页
+    async function loadData() {
+        $("refresh").disabled = true;
+        $("message").textContent = "正在加载统计数据...";
+
+        try {
+            const response = await fetch("/report/summary.csv", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("无法读取统计文件");
+            }
+
+            const rows = parseCSV(await response.text());
+
+            const group = name =>
+                rows.filter(r => r.category === name);
+
+            const overview = Object.fromEntries(
+                group("overview").map(r => [r.key, r.value])
+            );
+
+            const total = overview.total_requests;
+            const ips = overview.unique_ips;
+            const errors = overview.errors_5xx;
+            const hourly = group("hourly");
+
+            if (![total, ips, errors].every(Number.isFinite)
+                || hourly.length !== 24) {
+                throw new Error("统计数据不完整");
+            }
+
+            $("total").textContent = format(total);
+            $("ips").textContent = format(ips);
+            $("errors").textContent = format(errors);
+
+            $("rate").textContent =
+                (total ? errors / total * 100 : 0)
+                .toFixed(3) + "%";
+
+            drawTrend(hourly);
+            drawBars("topUrls", group("top_url"));
+            drawBars("statuses", group("status"), true);
+            drawBars("errorDetails", group("error_status"), true);
+
+            $("message").textContent =
+                "数据加载成功 | 刷新时间：" +
+                new Date().toLocaleString("zh-CN");
+
+        } catch (error) {
+            $("message").textContent =
+                "加载失败：" + error.message +
+                "，请检查报告文件及 Web 服务。";
+
+        } finally {
+            $("refresh").disabled = false;
+        }
+    }
+
+    // 网页打开时自动加载数据
+    loadData();
+</script>
+
+</body>
+</html>

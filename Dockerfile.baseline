@@ -1,0 +1,35 @@
+# 使用常规版 Nginx 基础镜像
+FROM nginx:1.31.8
+
+# 接收端口配置
+ARG WEB_INTERNAL_PORT
+ENV WEB_INTERNAL_PORT=${WEB_INTERNAL_PORT}
+
+# 复制网页文件
+COPY web/index.html /usr/share/nginx/html/index.html
+
+# 复制 Nginx 配置模板
+COPY conf/nginx.conf /etc/logops/conf/nginx.conf
+
+# 复制容器启动脚本
+COPY conf/web-entrypoint.sh /usr/local/bin/logops-web-entrypoint
+
+# 创建报告挂载目录并设置权限
+RUN mkdir -p /var/lib/logops/report \
+    && chmod 755 /usr/local/bin/logops-web-entrypoint
+
+# 使用非 root 用户运行
+USER nginx
+
+# 声明容器服务端口
+EXPOSE ${WEB_INTERNAL_PORT}
+
+# 容器健康检查
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -fsS -o /dev/null "http://127.0.0.1:${WEB_INTERNAL_PORT}/health" || exit 1
+
+# 容器启动入口
+ENTRYPOINT ["/usr/local/bin/logops-web-entrypoint"]
+
+# 启动 Nginx
+CMD ["nginx", "-c", "/tmp/logops-nginx.conf", "-g", "daemon off;"]
