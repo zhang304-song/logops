@@ -1,0 +1,340 @@
+# LogOps 日志分析与运维平台
+
+> 一键交付：基于 Shell 与 Docker 的日志分析服务
+>
+> 《Unix与Linux系统》课程设计
+
+## 1. 项目简介
+
+LogOps 是一个面向网站访问日志的自动化分析与运维系统。
+项目采用 Bash Shell、Docker、Docker Compose、
+Nginx 和 PostgreSQL 实现日志处理、容器化部署、
+数据持久化、可视化展示和自动化运维。
+
+系统使用自行生成的模拟 Nginx 访问日志，
+不采集真实用户隐私数据，不依赖外部在线业务服务。
+
+## 2. 功能清单
+
+### 必做功能
+
+| 模块 | 功能 |
+| --- | --- |
+| M1 | 环境检查、目录初始化、随机密码生成、幂等执行 |
+| M2 | 日志统计、Markdown 报告、CSV 数据及错误明细 |
+| M3 | Docker 容器化、非 root 运行及健康检查 |
+| M4 | Compose 双容器编排、网络隔离与数据持久化 |
+| M5 | 自动巡检、一键部署、失败回滚与定时任务 |
+
+### 选做功能
+
+- 多阶段镜像构建与镜像体积优化
+- 容器日志归档与七天自动清理
+- PostgreSQL 全量备份与恢复演练
+- Web 可视化数据看板
+- Makefile 统一命令封装
+
+### 扩展功能
+
+- 多日期模拟访问日志生成
+- 每日自动分析与数据库入库
+- 历史报告归档与最新日报防回退
+- 自动容器故障检测与恢复
+- 数据完整性校验与重复执行保护
+
+## 3. 运行环境
+
+课程要求的基础环境为 Ubuntu 22.04、
+Docker 24 和 Docker Compose v2。
+
+本项目开发测试环境：
+
+- Ubuntu 22.04
+- Docker 29.1.3
+- Docker Compose 2.40.3
+- Bash 5.1
+- 2 vCPU
+- 4 GB 内存规格
+- 40 GB 磁盘
+
+还需具备 awk、sed、grep、openssl、curl、
+ss、flock、cron 等工具。
+
+使用 Makefile 时需要 GNU Make。
+
+项目既可以运行在云服务器上，也可以运行在
+满足上述依赖条件的本地 Linux 环境中。
+
+部署前需准备以下基础镜像：
+
+- nginx:1.31.8
+- postgres:16-alpine
+
+检查基础镜像：
+
+```bash
+docker image inspect nginx:1.31.8 postgres:16-alpine
+```
+
+首次运行前需提前下载基础镜像或导入离线镜像包。
+项目运行及镜像构建不依赖在线 CDN。
+
+## 4. 快速部署
+
+获取完整 Git 仓库后，进入 logops 项目目录，
+执行以下三条命令：
+
+```bash
+./deploy.sh
+./install_cron.sh
+./check.sh
+```
+
+三条命令分别用于：
+
+1. 初始化项目、构建镜像、启动服务并生成日报。
+2. 安装自动巡检、每日分析、备份及清理任务。
+3. 检查系统运行状态。
+
+定时任务安装要求 Cron 正常运行，
+服务器时区为 Asia/Shanghai。
+
+默认服务器访问地址：
+
+http://127.0.0.1:8080
+
+如果项目部署于远程服务器，可通过 SSH 端口转发访问：
+
+```bash
+ssh -N -L 18080:127.0.0.1:8080 USER@SERVER_IP
+```
+
+将 USER 和 SERVER_IP 替换为实际登录用户名与服务器地址。
+
+随后在本地浏览器访问：
+
+http://127.0.0.1:18080
+
+## 5. 项目目录结构
+
+```text
+logops/
+├── init.sh
+├── generate_logs.sh
+├── analyze.sh
+├── import_report.sh
+├── daily_report.sh
+├── check.sh
+├── recover.sh
+├── deploy.sh
+├── install_cron.sh
+├── cleanup.sh
+├── archive_container_logs.sh
+├── backup_db.sh
+├── restore_db.sh
+├── Dockerfile
+├── Dockerfile.baseline
+├── Dockerfile.single
+├── compose.yml
+├── Makefile
+├── .env.example
+├── .gitignore
+├── .dockerignore
+├── build/
+├── conf/
+├── web/
+├── tests/
+├── data/logs/
+├── out/
+├── backups/
+└── README.md
+```
+
+运行数据目录与实际 .env 文件由初始化脚本生成，
+不纳入 Git 源代码管理。
+
+## 6. 核心脚本说明
+
+| 脚本 | 功能 |
+| --- | --- |
+| init.sh | 检查依赖、初始化目录与环境变量 |
+| generate_logs.sh | 生成固定或指定日期的模拟访问日志 |
+| analyze.sh | 统计日志并生成分析报告 |
+| import_report.sh | 将 CSV 统计结果写入 PostgreSQL |
+| daily_report.sh | 每日日志生成、分析、归档与入库 |
+| check.sh | 磁盘、内存、容器、端口及 HTTP 巡检 |
+| recover.sh | 自动检测并尝试恢复异常容器 |
+| deploy.sh | 一键部署与镜像版本回滚 |
+| install_cron.sh | 安装项目定时任务 |
+| cleanup.sh | 七天历史文件清理 |
+| archive_container_logs.sh | 容器运行日志按日期归档 |
+| backup_db.sh | PostgreSQL 业务数据库全量备份 |
+| restore_db.sh | 独立测试数据库恢复演练 |
+
+## 7. 自动化运行机制
+
+所有任务采用北京时间。
+
+| 执行时间 | 任务 |
+| --- | --- |
+| 每5分钟 | 自动巡检、异常告警与故障恢复 |
+| 每天00:05 | 生成并分析前一天的完整模拟日志 |
+| 每天01:00 | PostgreSQL 全量备份 |
+| 每天02:00 | 容器日志归档与七天历史文件清理 |
+
+使用 crontab -l 查看定时任务。
+
+系统正常运行时无需每天重新部署。
+
+## 8. 数据管理
+
+固定实验数据：
+
+- data/logs/access.log
+- 固定100000条模拟访问日志
+- 默认日期为2026-11-26
+- 默认随机种子为42
+
+每日模拟数据：
+
+- data/logs/daily/
+- 按日期生成约8万至12万条模拟日志
+- 已存在的日志直接复用
+- 同一日期重复入库不会产生重复统计记录
+
+历史报告保存在 out/history/ 中。
+最新报告保存在 out/ 根目录中，
+Web 看板直接读取最新统计文件。
+
+正式项目中的基准报告保存在 out/baseline/。
+
+PostgreSQL 保存每日统计指标，而非全部原始日志。
+数据库使用 Docker 命名卷实现持久化。
+
+每日日志、历史报告和容器日志归档保留7天。
+固定实验日志、基准报告、性能实验数据和数据库备份
+不参与七天自动清理。
+
+## 9. 常用操作
+
+### Makefile 命令
+
+```bash
+make help
+make build
+make up
+make check
+make report
+make deploy
+make cron
+make backup
+```
+
+其中 make deploy 支持部署失败回滚；
+make build 和 make up 为独立的构建、启动操作。
+
+### 固定实验日志分析
+
+```bash
+./generate_logs.sh
+
+./analyze.sh \
+    --log data/logs/access.log \
+    --top 10 \
+    --out out/baseline
+```
+
+### 每日分析
+
+```bash
+./daily_report.sh
+```
+
+也可指定已经结束的历史日期：
+
+```bash
+./daily_report.sh --date 2026-11-25
+```
+
+### 巡检与故障恢复
+
+```bash
+./check.sh
+./recover.sh
+```
+
+### 清理预演
+
+```bash
+./cleanup.sh --dry-run
+```
+
+确认待清理项目后，才执行实际清理：
+
+```bash
+./cleanup.sh --apply
+```
+
+### 数据库备份与恢复演练
+
+```bash
+./backup_db.sh
+```
+
+查看实际生成的备份目录：
+
+```bash
+ls -lh backups/db/
+```
+
+恢复演练命令：
+
+```bash
+./restore_db.sh --backup BACKUP_DIR
+```
+
+将 BACKUP_DIR 替换为实际备份目录。
+
+恢复脚本使用独立测试数据库，
+不会覆盖正式业务数据库。
+
+## 10. 主要实验结果
+
+### 固定日志分析实验
+
+| 指标 | 结果 |
+| --- | ---: |
+| 总请求数 | 100000 |
+| 独立 IP 数 | 3500 |
+| 5xx 错误数 | 2987 |
+
+### 镜像优化实验
+
+| 构建方式 | M3 实测镜像大小 |
+| --- | ---: |
+| 常规 Debian 基础镜像 | 241 MB |
+| Alpine 轻量级镜像 | 93.7 MB |
+| 最小化多阶段镜像 | 37.4 MB |
+
+最小化多阶段镜像相较常规镜像减少约84.48%。
+
+以上为 M3 阶段的对照实验结果，
+最终交付版本的体积以实际镜像查询结果为准。
+
+### 自动化运维实验
+
+| 实验 | 实测结果 |
+| --- | --- |
+| 已有环境重复部署 | 4.282 秒 |
+| 独立环境无缓存首次部署 | 25.821 秒 |
+| 模拟部署失败回滚 | 约6秒 |
+| 自动故障恢复 | 启动至健康约6秒 |
+| 数据库全量备份 | 1.355 秒 |
+| 数据库恢复演练 | 1.880 秒 |
+
+首次部署实验在预装 Docker 和提前准备基础镜像的
+独立项目环境中完成，不包含操作系统及 Docker 安装时间。
+
+
+
+
