@@ -1,0 +1,87 @@
+name: logops
+
+services:
+  # Web 网页服务
+  web:
+    image: logops-web:multi-r2
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEB_INTERNAL_PORT: "${WEB_INTERNAL_PORT}"
+
+    pull_policy: never
+    restart: unless-stopped
+
+    environment:
+      WEB_INTERNAL_PORT: "${WEB_INTERNAL_PORT}"
+
+    ports:
+      - "${WEB_BIND}:${WEB_PORT}:${WEB_INTERNAL_PORT}"
+
+    volumes:
+      - ./data/logs:/var/lib/logops/logs:ro
+      - ./conf:/etc/logops/conf:ro
+      - ./out:/var/lib/logops/report:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS --max-time 2 -o /dev/null "http://127.0.0.1:$${WEB_INTERNAL_PORT}/health" || exit 1'
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # PostgreSQL 数据库服务
+  db:
+    image: postgres:16-alpine
+
+    pull_policy: never
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      PGPORT: "${POSTGRES_PORT}"
+
+    command:
+      - postgres
+      - -p
+      - "${POSTGRES_PORT}"
+
+    volumes:
+      - pgdata_r2:/var/lib/postgresql/data
+      - ./conf/db-init.sql:/docker-entrypoint-initdb.d/01-logops.sql:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -h 127.0.0.1 -p "$${PGPORT}" -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"'
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 10
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# 容器网络
+networks:
+  default:
+    driver: bridge
+
+# 数据库持久化数据卷
+volumes:
+  pgdata_r2:
