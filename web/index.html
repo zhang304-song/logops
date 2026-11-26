@@ -1,488 +1,214 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LogOps 日志分析与运维平台</title>
-
-    <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            background: #f3f6fa;
-            color: #25364b;
-            font-family: "Microsoft YaHei", Arial, sans-serif;
-        }
-
-        header {
-            background: #193149;
-            color: white;
-            padding: 28px 5%;
-        }
-
-        header h1 { margin: 0 0 8px; }
-        header p { margin: 0; color: #b8ccdf; }
-
-        main {
-            max-width: 1440px;
-            margin: auto;
-            padding: 28px;
-        }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        button, .download {
-            background: #356c9b;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            padding: 10px 18px;
-            cursor: pointer;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        button:disabled {
-            opacity: .6;
-            cursor: wait;
-        }
-
-        .metrics {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 18px;
-            margin-bottom: 22px;
-        }
-
-        .card, .panel {
-            background: white;
-            border: 1px solid #dfe6ed;
-            border-radius: 10px;
-            padding: 22px;
-        }
-
-        .metric-name {
-            font-size: 14px;
-            color: #687b90;
-        }
-
-        .metric-value {
-            font-size: 32px;
-            font-weight: bold;
-            margin-top: 12px;
-        }
-
-        .error-value { color: #b85c58; }
-
-        .panel { margin-bottom: 20px; }
-
-        h2 {
-            font-size: 18px;
-            margin: 0 0 20px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .bar-item { margin-bottom: 15px; }
-
-        .bar-label {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            font-size: 13px;
-            margin-bottom: 7px;
-            overflow-wrap: anywhere;
-        }
-
-        .bar-track {
-            height: 9px;
-            background: #edf1f5;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .bar-fill {
-            height: 100%;
-            background: #5286b1;
-            border-radius: 4px;
-        }
-
-        .downloads {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        #trend {
-            width: 100%;
-            height: auto;
-        }
-
-        footer {
-            text-align: center;
-            padding: 20px;
-            color: #8291a1;
-            font-size: 13px;
-        }
-
-        @media (max-width: 850px) {
-            .metrics { grid-template-columns: 1fr 1fr; }
-            .grid { grid-template-columns: 1fr; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>LogOps · 日志分析与运维平台</title>
+<style>
+:root{--bg:#f2f5f9;--ink:#162a40;--muted:#62758b;--line:#e2e8f0;--navy:#14283e;--blue:#2867bb;--teal:#0f897f;--amber:#b98227;--red:#bc5a4d;--violet:#7360af;--panel:#fff;--shadow:0 5px 18px rgba(23,46,74,.045);--font:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;--num:"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--font);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible,svg [tabindex]:focus-visible{outline:2px solid #2786d7;outline-offset:4px}button:disabled{opacity:.65;cursor:wait}h1,h2,h3,p{margin:0}svg{display:block}.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.sprite{position:absolute;width:0;height:0;overflow:hidden}.number{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.035em}.eyebrow{font:600 10px/1.4 var(--num);letter-spacing:.15em;text-transform:uppercase}.muted{color:var(--muted)}
+/* Navigation */
+.shell{min-height:100vh;background:var(--navy);display:grid;grid-template-columns:226px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--navy);color:#c3d0dd;padding:30px 18px 20px;overflow:auto}.brand{display:flex;align-items:center;gap:11px;padding:0 8px 28px}.brand-mark{width:41px;height:41px;border-radius:12px;background:#286a75;display:grid;place-items:center;color:#b9f1e5;box-shadow:inset 0 0 0 1px #ffffff20}.brand-mark .ico{width:25px;height:25px;stroke-width:1.9}.brand-title{font:700 25px/1.05 var(--num);color:white;letter-spacing:-.04em}.brand-sub{font-size:10px;color:#b2c4d5;margin-top:6px;letter-spacing:.06em}.nav-label{padding:0 12px;margin:9px 0 8px;color:#8ea5ba;font-size:10px;letter-spacing:.15em;font-weight:600}.nav{display:grid;gap:5px}.nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:8px;color:#c5d4e2;transition:background .18s,color .18s;border-left:3px solid transparent}.nav a .ico{width:18px;height:18px;color:#94adbf}.nav a:hover{background:#ffffff0d;color:#fff}.nav a.active{color:#fff;background:#29445b;border-left-color:#70cfc0;font-weight:600}.nav a.active .ico{color:#8ee0d0}.sidebar-bottom{margin-top:auto;padding:18px 10px 2px}.side-note{border-top:1px solid #ffffff18;padding-top:18px}.side-note .eyebrow{color:#9fb2c4;margin-bottom:9px}.side-note p{font-size:12px;color:#b2c4d5;line-height:1.8}.stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}.stack span{border:1px solid #ffffff20;color:#c2d3df;padding:3px 7px;border-radius:5px;font:11px/1.5 var(--num)}.side-foot{color:#8199ae;font-size:10px;margin-top:20px}
+/* Main layout */
+.workspace{min-width:0;background:var(--bg)}.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;gap:12px}.breadcrumb{display:flex;align-items:center;gap:9px;color:#738499;font-size:12px}.breadcrumb strong{color:var(--ink);font-weight:600}.breadcrumb .ico{width:14px;height:14px}.top-meta{display:flex;align-items:center;gap:9px;color:#5c7288;font-size:12px}.top-meta .ico{width:16px;height:16px;color:var(--teal)}main{max-width:1600px;margin:auto;padding:28px 32px 30px;min-width:0}.hero{position:relative;overflow:hidden;background:linear-gradient(108deg,#19374f 0%,#244d61 68%,#2d626a 100%);border-radius:15px;color:#fff;padding:26px 29px;display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:25px;box-shadow:0 8px 24px #18364e12}.hero:before,.hero:after{content:"";position:absolute;right:-42px;top:-124px;width:330px;height:330px;border:1px solid #ccebe81c;border-radius:50%;pointer-events:none}.hero:after{right:28px;top:-90px;width:240px;height:240px}.hero-copy,.hero-date{position:relative;z-index:1}.hero .eyebrow{color:#96d9d0;margin-bottom:7px}.hero h1{font-size:clamp(24px,2.3vw,34px);line-height:1.25;font-weight:700;letter-spacing:-.035em}.hero p{margin-top:9px;color:#d6e3ec;font-size:13px}.hero-date{min-width:210px;border-left:1px solid #d2e8ef35;padding-left:24px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.hero-date-label{display:flex;align-items:center;gap:7px;color:#d6e6ed;font-size:12px}.hero-date-label .ico{width:16px;height:16px}.hero-date strong{display:block;font:600 28px/1.4 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff}.hero-date small{color:#b9d4df;font-size:11px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 13px}.section-head h2{font-size:19px;letter-spacing:-.025em;font-weight:700}.section-sub{font-size:11px;color:var(--muted);margin-top:3px}.toolbar{display:flex;align-items:center;gap:13px;justify-content:flex-end;flex-wrap:wrap}.status-line{display:flex;align-items:center;gap:7px;min-width:0;color:var(--muted);font-size:11px}.status-dot{width:7px;height:7px;border-radius:50%;background:#b38b3a;flex:none}.status-line[data-state="ready"] .status-dot{background:var(--teal);box-shadow:0 0 0 3px #0f897f13}.status-line[data-state="error"] .status-dot{background:var(--red)}.status-line[data-state="warning"] .status-dot{background:var(--amber)}.status-line[data-state="error"]{color:#a43d31}.refresh{display:flex;align-items:center;gap:8px;white-space:nowrap;color:white;background:#255b85;border:1px solid #255b85;border-radius:8px;padding:9px 14px;font-size:12px;font-weight:600;transition:background .18s,transform .18s}.refresh .ico{width:15px;height:15px}.refresh:hover:not(:disabled){background:#19466b;transform:translateY(-1px)}.refresh:disabled .ico{animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:21px}.card{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px 17px 15px;box-shadow:var(--shadow);overflow:hidden;min-width:0}.card:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:3px;border-radius:0 4px 4px 0;background:var(--accent)}.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.metric-name{color:#486077;font-size:13px;font-weight:600}.metric-icon{width:34px;height:34px;background:var(--tint);border-radius:9px;color:var(--accent);display:grid;place-items:center}.metric-icon .ico{width:19px;height:19px}.metric-value{font:700 clamp(27px,2.65vw,39px)/1.22 var(--num);letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:7px 0 10px;white-space:nowrap}.error-value{color:#a94d42}.metric-caption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#6a7d90;font-size:10px}.metric-caption .eyebrow{font-size:9px;letter-spacing:.075em}.metric-unit{font-size:11px;color:#8191a1}.card.total{--accent:#2867bb;--tint:#eaf1fc}.card.ips{--accent:#0f897f;--tint:#e8f5f2}.card.errors{--accent:#bc5a4d;--tint:#f9ece8}.card.rate{--accent:#7360af;--tint:#f1eef9}
+/* Data panels */
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;box-shadow:var(--shadow)}.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.panel-title{display:flex;align-items:center;gap:9px}.panel-title .ico{color:#3e7699;width:19px;height:19px}.panel h2{font-size:16px;line-height:1.5;letter-spacing:-.02em}.panel .subtitle{font-size:11px;color:var(--muted);margin-top:4px}.legend-key{display:flex;align-items:center;gap:6px;font-size:11px;color:#667b90;white-space:nowrap;margin-top:5px}.legend-key:before{content:"";width:13px;height:3px;border-radius:2px;background:#2678b4}.overview-grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(260px,1fr);gap:16px;margin-bottom:22px}.trend-panel{display:flex;flex-direction:column}.trend-wrap{position:relative;min-width:0;margin:0 -4px;flex:1;display:flex;align-items:center}.trend-wrap svg{width:100%;height:auto;overflow:visible}#trend{min-height:195px}.chart-tip{position:absolute;display:none;pointer-events:none;z-index:3;background:#1e354c;color:white;padding:8px 11px;border-radius:7px;box-shadow:0 5px 15px #132b4230;font:12px/1.5 var(--font);white-space:nowrap;transform:translate(-50%,-115%)}.chart-tip.visible{display:block}.chart-tip strong{display:block;font-size:14px;font-variant-numeric:tabular-nums}.trend-footer{display:flex;gap:12px;border-top:1px solid #edf1f5;margin-top:10px;padding-top:12px}.trend-kpi{flex:1;min-width:0}.trend-kpi+.trend-kpi{border-left:1px solid var(--line);padding-left:15px}.trend-kpi small{display:block;color:var(--muted);font-size:11px}.trend-kpi b{display:block;font:600 20px/1.4 var(--num);letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:3px}.trend-kpi .url-value{font-size:15px;overflow-wrap:anywhere}
+.donut-panel{display:flex;flex-direction:column}.donut-body{display:grid;place-items:center;flex:1;padding:1px 0 13px}.donut{width:174px;aspect-ratio:1;border-radius:50%;background:#e9eef4;display:grid;place-items:center;position:relative;box-shadow:inset 0 0 0 1px #0d223508}.donut-center{width:72%;aspect-ratio:1;border-radius:50%;background:white;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 0 0 2px #fff;gap:2px}.donut-center b{font:700 24px/1.2 var(--num);letter-spacing:-.035em;font-variant-numeric:tabular-nums}.donut-center small{font-size:11px;color:var(--muted)}.status-legend{display:grid;gap:8px;margin-top:auto}.legend-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto auto;align-items:center;gap:8px;font-size:11px;color:#4c6177}.legend-row .swatch{width:8px;height:8px;border-radius:2px}.legend-row .count{font:600 12px/1.5 var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}.legend-row .percent{width:48px;text-align:right;font:11px/1.5 var(--num);color:#73859a;font-variant-numeric:tabular-nums}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:23px}.detail-right{display:grid;gap:16px;align-content:start}.rank-label,.scale-note{font-size:10px;color:#74869a;white-space:nowrap}.bar-item{margin-bottom:13px}.bar-item:last-child{margin-bottom:0}.bar-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.4;margin-bottom:7px}.bar-name{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere;color:#344e66}.rank{font:600 10px/1.5 var(--num);width:23px;height:20px;display:grid;place-items:center;flex:none;border-radius:5px;background:#edf3fa;color:#416c94}.rank.first{color:#1f5b89;background:#dfeefa}.bar-value{font:600 12px/1.5 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;color:#263c50}.bar-track{height:7px;background:#edf2f6;border-radius:5px;overflow:hidden}.bar-fill{height:100%;border-radius:5px;background:#5c91bd;transition:width .25s ease}.status-code{font:600 11px/1.5 var(--num);padding:2px 5px;border-radius:4px;background:#f0f4f8;color:#4b647c;flex:none}.empty{color:#7a8b9d;text-align:center;padding:18px 0;font-size:12px}.error-panel .panel-title .ico{color:var(--red)}
+/* Downloads and footer */
+.download-panel{margin-bottom:24px}.downloads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.download{display:flex;align-items:center;gap:12px;min-width:0;padding:15px 13px;border:1px solid var(--line);border-radius:10px;background:#f9fbfd;transition:border .18s,transform .18s,background .18s}.download:hover{background:#eef5fb;border-color:#acc8dd;transform:translateY(-2px)}.file-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:9px;background:#e8f0fa;color:#386f9c;flex:none}.file-icon.csv{background:#e6f3ed;color:#20816d}.file-icon.log{background:#f8eae7;color:#b65e50}.download-text{flex:1;min-width:0}.download-text strong{display:block;font-size:13px;font-weight:650}.download-text small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere;margin-top:4px;font-family:var(--num)}.download>.ico{width:16px;height:16px;color:#618099}.foot{display:flex;justify-content:space-between;align-items:center;gap:15px;border-top:1px solid #dce5ed;padding-top:16px;font-size:11px;color:#72869a}.foot b{color:#3f5970;font-family:var(--num)}
+@media(min-width:1600px){main{padding:32px 40px}.hero{padding:30px 32px}.metrics{gap:18px}.panel{padding:23px}.overview-grid,.detail-grid{gap:20px}.donut{width:190px}}@media(max-width:1180px){.shell{grid-template-columns:200px minmax(0,1fr)}.sidebar{padding:26px 13px 18px}main{padding:24px}.topbar{padding:0 24px}.card{padding:14px 13px}.metric-caption .eyebrow{font-size:8px}.overview-grid{grid-template-columns:minmax(0,1.55fr) minmax(240px,1fr)}.panel{padding:17px}.download{gap:8px;padding:12px 9px}.file-icon{width:32px;height:32px}.hero-date{min-width:190px}}@media(max-width:980px){.shell{grid-template-columns:176px minmax(0,1fr)}.sidebar{padding:23px 10px 15px}.brand{padding-left:5px;gap:8px}.brand-mark{width:35px;height:35px}.brand-title{font-size:22px}.brand-sub{font-size:9px}.nav a{padding:10px 8px;font-size:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}.donut-panel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:16px}.donut-panel .panel-head{grid-column:1/-1}.status-legend{margin:0}.donut{width:158px}.hero{padding:23px}.hero p{max-width:340px}.section-head{align-items:flex-start}.toolbar{gap:7px}.status-line{max-width:220px;line-height:1.4}.detail-grid{grid-template-columns:1fr}.downloads{grid-template-columns:1fr}.download{padding:13px 15px}}@media(max-width:700px){.shell{display:block}.sidebar{position:relative;height:auto;padding:13px 16px 8px}.brand{padding:0 0 10px}.brand-mark{width:34px;height:34px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow-x:auto;gap:5px;padding-bottom:4px}.nav a{white-space:nowrap;padding:7px 9px;border-left:0;border-bottom:2px solid transparent}.nav a.active{border-bottom-color:#70cfc0}.nav a .ico{width:15px;height:15px}.topbar{height:44px;padding:0 15px}.top-meta{font-size:10px}.breadcrumb{font-size:11px}.breadcrumb span:first-child,.breadcrumb .ico{display:none}main{padding:16px 14px 24px}.hero{padding:19px;display:block;margin-bottom:20px}.hero h1{font-size:26px}.hero p{font-size:12px}.hero-date{border-left:0;border-top:1px solid #d2e8ef35;padding:12px 0 0;margin-top:15px}.hero-date strong{font-size:24px}.section-head{flex-wrap:wrap}.toolbar{width:100%;justify-content:space-between}.metrics{gap:9px;margin-bottom:15px}.metric-value{font-size:30px}.card{padding:12px}.metric-icon{width:28px;height:28px}.metric-icon .ico{width:16px;height:16px}.metric-name{font-size:12px}.metric-caption .eyebrow{font-size:8px}.panel{padding:15px}.overview-grid,.detail-grid{gap:12px;margin-bottom:16px}.donut{width:140px}.donut-center b{font-size:22px}.donut-panel{column-gap:9px}.legend-row{gap:5px;font-size:10px}.legend-row .count{font-size:11px}.legend-row .percent{width:40px;font-size:10px}.trend-footer{gap:8px}.trend-kpi+.trend-kpi{padding-left:9px}.trend-kpi b{font-size:18px}.trend-kpi small{font-size:10px}.foot{flex-direction:column;align-items:flex-start;gap:4px}.rank-label,.scale-note{white-space:normal;text-align:right}}@media(max-width:370px){.metric-value{font-size:25px}.metric-caption .eyebrow{display:none}.donut-panel{display:flex}.status-legend{width:100%}.top-meta{display:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
-
 <body>
-
-<header>
-    <h1>LogOps 日志分析与运维平台</h1>
-    <p>Unix & Linux · Shell · Docker · Nginx</p>
-</header>
-
-<main>
-
-    <div class="toolbar">
-        <span id="message" aria-live="polite">正在加载统计数据...</span>
-        <button id="refresh" onclick="loadData()">刷新数据</button>
-    </div>
-
-    <!-- 核心统计指标 -->
-    <section class="metrics">
-
-        <div class="card">
-            <div class="metric-name">总请求数</div>
-            <div class="metric-value" id="total">--</div>
-        </div>
-
-        <div class="card">
-            <div class="metric-name">独立 IP 数</div>
-            <div class="metric-value" id="ips">--</div>
-        </div>
-
-        <div class="card">
-            <div class="metric-name">5xx 错误数</div>
-            <div class="metric-value error-value" id="errors">--</div>
-        </div>
-
-        <div class="card">
-            <div class="metric-name">5xx 错误率</div>
-            <div class="metric-value error-value" id="rate">--</div>
-        </div>
-
-    </section>
-
-    <!-- 访问趋势 -->
-    <section class="panel">
-        <h2>24 小时访问趋势</h2>
-        <svg id="trend" viewBox="0 0 900 280"
-             role="img" aria-label="24小时访问量折线图"></svg>
-    </section>
-
-    <div class="grid">
-
-        <section class="panel">
-            <h2>热门访问页面</h2>
-            <div id="topUrls"></div>
-        </section>
-
-        <section class="panel">
-            <h2>HTTP 状态码分布</h2>
-            <div id="statuses"></div>
-        </section>
-
-    </div>
-
-    <section class="panel">
-        <h2>5xx 服务器错误分析</h2>
-        <div id="errorDetails"></div>
-    </section>
-
-    <!-- 报告下载 -->
-    <section class="panel">
-        <h2>分析报告与数据文件</h2>
-
-        <div class="downloads">
-            <a class="download" href="/report/report.md" download>
-                下载分析报告
-            </a>
-
-            <a class="download" href="/report/summary.csv" download>
-                下载 CSV 数据
-            </a>
-
-            <a class="download" href="/report/errors_5xx.log" download>
-                下载错误日志
-            </a>
-        </div>
-    </section>
-
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 19h18M5 15l5-5 4 3 6-7M16 6h4v4"/><path d="M5 19v-2m5 2v-5m5 5v-2m5 2v-6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-5 4 4 6-7M17 7h4v4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6M4 14v6h6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m4 0h2"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4.7a3.4 3.4 0 0 1 0 6.6M18 14a5 5 0 0 1 4 5v1"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 4.3 2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5m0 3h.01"/></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><path d="m5 19 14-14"/><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/></symbol>
+<symbol id="i-pie" viewBox="0 0 24 24"><path d="M11 3a9 9 0 1 0 10 10H11zM15 2v7h7a8 8 0 0 0-7-7Z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-csv" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11m6-11v11"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="#overview" aria-label="LogOps 数据总览">
+    <div class="brand-mark"><svg class="ico"><use href="#i-logo"/></svg></div>
+    <div><div class="brand-title">LogOps</div><div class="brand-sub">日志分析与运维平台</div></div>
+  </a>
+  <div class="nav-label">WORKSPACE / 工作台</div>
+  <nav class="nav" aria-label="页面导航">
+    <a href="#overview" class="active" aria-current="location"><svg class="ico"><use href="#i-grid"/></svg>数据总览</a>
+    <a href="#traffic"><svg class="ico"><use href="#i-trend"/></svg>访问趋势</a>
+    <a href="#details"><svg class="ico"><use href="#i-list"/></svg>访问与错误分析</a>
+    <a href="#reports"><svg class="ico"><use href="#i-file"/></svg>报告与数据文件</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="side-note"><div class="eyebrow">REPORT PIPELINE</div><p>每日 00:05 自动处理前一日模拟访问日志，生成统计报告。</p><div class="stack"><span>Shell</span><span>Docker</span><span>Nginx</span><span>PostgreSQL</span></div></div>
+    <div class="side-foot">UNIX &amp; LINUX SYSTEMS</div>
+  </div>
+</aside>
+<div class="workspace">
+<header class="topbar"><div class="breadcrumb"><span>LogOps 工作台</span><svg class="ico"><use href="#i-chevron"/></svg><strong>访问分析</strong></div><div class="top-meta"><svg class="ico"><use href="#i-clock"/></svg>每日批处理 · 北京时间</div></header>
+<main id="overview">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-copy"><div class="eyebrow">DAILY ACCESS INTELLIGENCE</div><h1 id="page-title">网站访问分析总览</h1><p>模拟 Nginx 访问日志 · 每日完整访问周期 · 结构化指标分析</p></div>
+    <div class="hero-date"><div class="hero-date-label"><svg class="ico"><use href="#i-cal"/></svg>统计日期 / REPORT DATE</div><strong id="report-date">读取中</strong><small>数据所属日期，不是页面刷新时间</small></div>
+  </section>
+  <div class="section-head"><div><h2>核心指标</h2><div class="section-sub">当期报告的访问规模与服务错误概况</div></div><div class="toolbar"><div class="status-line" id="load-status" data-state="loading"><span class="status-dot"></span><span id="message" aria-live="polite" role="status">正在加载统计数据…</span></div><button id="refresh" type="button" class="refresh" onclick="loadData()"><svg class="ico"><use href="#i-refresh"/></svg>刷新数据</button></div></div>
+  <section class="metrics" aria-label="核心统计指标">
+    <article class="card total"><div class="card-top"><div class="metric-name">总请求数</div><div class="metric-icon"><svg class="ico"><use href="#i-activity"/></svg></div></div><div class="metric-value" id="total">--</div><div class="metric-caption"><span class="eyebrow">TOTAL REQUESTS</span><span class="metric-unit">次</span></div></article>
+    <article class="card ips"><div class="card-top"><div class="metric-name">独立 IP 数</div><div class="metric-icon"><svg class="ico"><use href="#i-users"/></svg></div></div><div class="metric-value" id="ips">--</div><div class="metric-caption"><span class="eyebrow">UNIQUE IPS</span><span class="metric-unit">个</span></div></article>
+    <article class="card errors"><div class="card-top"><div class="metric-name">5xx 错误数</div><div class="metric-icon"><svg class="ico"><use href="#i-warning"/></svg></div></div><div class="metric-value error-value" id="errors">--</div><div class="metric-caption"><span class="eyebrow">SERVER ERRORS</span><span class="metric-unit">次</span></div></article>
+    <article class="card rate"><div class="card-top"><div class="metric-name">5xx 错误率</div><div class="metric-icon"><svg class="ico"><use href="#i-percent"/></svg></div></div><div class="metric-value error-value" id="rate">--</div><div class="metric-caption"><span class="eyebrow">ERROR RATE</span><span class="metric-unit">占总请求</span></div></article>
+  </section>
+  <div class="overview-grid" id="traffic">
+    <section class="panel trend-panel"><div class="panel-head"><div><div class="panel-title"><svg class="ico"><use href="#i-trend"/></svg><h2>24 小时访问趋势</h2></div><div class="subtitle">按小时汇总请求量 · 悬停查看精确数值</div></div><div class="legend-key">请求量</div></div><div class="trend-wrap"><svg id="trend" viewBox="0 0 760 265" role="img" aria-label="24小时访问量折线图"></svg><div class="chart-tip" id="trend-tip" aria-hidden="true"></div></div><div class="trend-footer"><div class="trend-kpi"><small>访问峰值时段</small><b id="peak-hour">--</b></div><div class="trend-kpi"><small>峰值小时请求数</small><b id="peak-count">--</b></div><div class="trend-kpi"><small>访问量最高页面</small><b class="url-value" id="top-page">--</b></div></div></section>
+    <section class="panel donut-panel"><div class="panel-head"><div><div class="panel-title"><svg class="ico"><use href="#i-pie"/></svg><h2>HTTP 响应构成</h2></div><div class="subtitle">各类状态码占全部状态码记录的比例</div></div></div><div class="donut-body"><div class="donut" id="status-donut" role="img" aria-label="等待加载状态码统计"><div class="donut-center"><b id="success-rate">--</b><small>2xx 响应占比</small></div></div></div><div id="status-legend" class="status-legend"><div class="empty">等待加载统计数据</div></div></section>
+  </div>
+  <div class="section-head" id="details"><div><h2>访问与错误明细</h2><div class="section-sub">热门资源、响应状态与服务端异常分布</div></div></div>
+  <div class="detail-grid">
+    <section class="panel"><div class="panel-head"><div><div class="panel-title"><svg class="ico"><use href="#i-list"/></svg><h2>热门访问页面</h2></div><div class="subtitle">TOP URL · 按请求量降序排列</div></div><span class="rank-label">条长相对于最大值</span></div><div id="topUrls" aria-label="热门访问页面排名"></div></section>
+    <div class="detail-right"><section class="panel"><div class="panel-head"><div><div class="panel-title"><svg class="ico"><use href="#i-activity"/></svg><h2>HTTP 状态码分布</h2></div><div class="subtitle">各状态码实际请求数</div></div><span class="scale-note">相对最大值</span></div><div id="statuses"></div></section><section class="panel error-panel"><div class="panel-head"><div><div class="panel-title"><svg class="ico"><use href="#i-warning"/></svg><h2>5xx 服务器错误分析</h2></div><div class="subtitle">按错误状态码分类</div></div><span class="scale-note">相对最大值</span></div><div id="errorDetails"></div></section></div>
+  </div>
+  <div class="section-head" id="reports"><div><h2>分析报告与数据文件</h2><div class="section-sub">下载当前已发布日报，支持离线阅读与进一步分析</div></div></div>
+  <section class="panel download-panel"><div class="downloads">
+    <a class="download" href="/report/report.md" download><div class="file-icon"><svg class="ico"><use href="#i-file"/></svg></div><div class="download-text"><strong>完整分析报告</strong><small>report.md · Markdown</small></div><svg class="ico"><use href="#i-download"/></svg></a>
+    <a class="download" href="/report/summary.csv" download><div class="file-icon csv"><svg class="ico"><use href="#i-csv"/></svg></div><div class="download-text"><strong>结构化统计数据</strong><small>summary.csv · CSV</small></div><svg class="ico"><use href="#i-download"/></svg></a>
+    <a class="download" href="/report/errors_5xx.log" download><div class="file-icon log"><svg class="ico"><use href="#i-warning"/></svg></div><div class="download-text"><strong>5xx 错误日志</strong><small>errors_5xx.log · LOG</small></div><svg class="ico"><use href="#i-download"/></svg></a>
+  </div></section>
+  <footer class="foot"><span><b>LogOps</b> · Unix 与 Linux 系统课程设计</span><span>模拟数据 · 本地静态页面 · 无外部网络依赖</span></footer>
 </main>
-
-<footer>
-    LogOps | Unix 与 Linux 系统课程设计
-</footer>
-
+</div>
+</div>
 <script>
-    const $ = id => document.getElementById(id);
-    const format = n => n.toLocaleString("zh-CN");
-
-    // HTTP 状态码含义
-    const statusNames = {
-        "200": "200 请求成功",
-        "301": "301 永久重定向",
-        "304": "304 资源未修改",
-        "403": "403 禁止访问",
-        "404": "404 资源不存在",
-        "500": "500 服务器内部错误",
-        "503": "503 服务不可用"
-    };
-
-    // 解析 M2 生成的 CSV 文件
-    function parseCSV(text) {
-        const lines = text.trim().split(/\r?\n/);
-
-        if (lines.shift() !== "category,key,value") {
-            throw new Error("CSV 表头不正确");
+"use strict";
+const $ = id => document.getElementById(id);
+const format = n => n.toLocaleString("zh-CN");
+const statusNames = {"200":"请求成功","301":"永久重定向","304":"资源未修改","403":"禁止访问","404":"资源不存在","500":"服务器内部错误","503":"服务不可用"};
+const palette = {"2":"#168c83","3":"#578ac1","4":"#c59643","5":"#be6458","other":"#a0adbb"};
+function statusColor(key){return palette[key[0]] || palette.other;}
+function parseCSV(text){
+    const lines = text.trim().split(/\r?\n/);
+    if(lines.shift() !== "category,key,value") throw new Error("CSV 表头不正确");
+    return lines.filter(line=>line.trim()).map(line=>{
+        const match=line.match(/^([^,]+),(?:"((?:[^"]|"")*)"|([^,]*)),([0-9]+)$/);
+        if(!match) throw new Error("CSV 数据格式异常");
+        const value=Number(match[4]);
+        if(!Number.isSafeInteger(value)) throw new Error("统计数值超出安全范围");
+        return {category:match[1],key:(match[2]??match[3]).replace(/""/g,'"'),value};
+    });
+}
+function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;}
+function drawBars(id,rows,useStatusNames=false){
+    const container=$(id);container.replaceChildren();
+    if(!rows.length){container.append(element("div","empty","暂无相关记录"));return;}
+    rows=[...rows];
+    if(id==="topUrls") rows.sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key));
+    else rows.sort((a,b)=>a.key.localeCompare(b.key));
+    const max=Math.max(1,...rows.map(r=>r.value));
+    rows.forEach((row,i)=>{
+        const item=element("div","bar-item"),label=element("div","bar-label"),name=element("span","bar-name");
+        if(useStatusNames){name.append(element("span","status-code",row.key),element("span",null,statusNames[row.key]||"其他响应"));}
+        else{name.append(element("span","rank"+(i===0?" first":""),String(i+1).padStart(2,"0")),element("span",null,row.key));}
+        label.append(name,element("span","bar-value",format(row.value)));
+        const track=element("div","bar-track"),fill=element("div","bar-fill");
+        fill.style.width=`${row.value/max*100}%`;fill.style.background=useStatusNames?statusColor(row.key):i===0?"#337cb4":"#719fc3";
+        track.append(fill);item.append(label,track);container.append(item);
+    });
+}
+function drawDonut(rows){
+    const groups=[{key:"2",label:"2xx 成功响应",value:0},{key:"3",label:"3xx 重定向",value:0},{key:"4",label:"4xx 客户端错误",value:0},{key:"5",label:"5xx 服务端错误",value:0},{key:"other",label:"其他状态码",value:0}];
+    rows.forEach(r=>{(groups.find(g=>g.key===r.key[0])||groups[4]).value+=r.value;});
+    const total=groups.reduce((n,g)=>n+g.value,0);const legend=$("status-legend"),donut=$("status-donut");legend.replaceChildren();
+    let angle=0;const segments=[];
+    groups.filter(g=>g.key!=="other"||g.value>0).forEach(g=>{
+        const pct=total?g.value/total*100:0,next=angle+pct;
+        if(pct>0)segments.push(`${palette[g.key]} ${angle}% ${next}%`);
+        angle=next;
+        const row=element("div","legend-row"),swatch=element("span","swatch");swatch.style.background=palette[g.key];
+        row.append(swatch,element("span",null,g.label),element("span","count",format(g.value)),element("span","percent",pct.toFixed(1)+"%"));legend.append(row);
+    });
+    donut.style.background=segments.length?`conic-gradient(${segments.join(",")})`:"#e9eef4";
+    $("success-rate").textContent=total?(groups[0].value/total*100).toFixed(1)+"%":"--";
+    donut.setAttribute("aria-label",groups.map(g=>`${g.label} ${format(g.value)} 次`).join("，"));
+}
+function svgElement(tag,attrs,text=""){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));e.textContent=text;return e;}
+function drawTrend(rows){
+    const svg=$("trend"),tip=$("trend-tip");svg.replaceChildren();tip.classList.remove("visible");
+    rows=[...rows].sort((a,b)=>a.key.localeCompare(b.key));
+    const left=57,right=735,top=23,bottom=226;
+    const peak=Math.max(1,...rows.map(r=>r.value));
+    // Use integer, evenly spaced reference ticks without clipping the real values.
+    const raw=peak/4,magnitude=10**Math.floor(Math.log10(raw));
+    const nice=[1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*magnitude>=raw)||10;
+    const step=Math.max(1,Math.ceil(nice*magnitude)),max=step*4;
+    const x=i=>left+i*(right-left)/Math.max(1,rows.length-1),y=v=>bottom-v/max*(bottom-top);
+    const defs=svgElement("defs",{}),gradient=svgElement("linearGradient",{id:"area-fill",x1:"0%",y1:"0%",x2:"0%",y2:"100%"});
+    gradient.append(svgElement("stop",{offset:"0%","stop-color":"#4294bd","stop-opacity":.24}),svgElement("stop",{offset:"100%","stop-color":"#4294bd","stop-opacity":.025}));defs.append(gradient);svg.append(defs);
+    for(let i=0;i<=4;i++){const v=step*i,py=y(v);svg.append(svgElement("line",{x1:left,y1:py,x2:right,y2:py,stroke:"#e3eaf0","stroke-dasharray":i===0?"0":"4 5"}));svg.append(svgElement("text",{x:left-10,y:py+4,"text-anchor":"end","font-size":11,fill:"#6d8194"},format(v)));}
+    const points=rows.map((r,i)=>`${x(i)},${y(r.value)}`),area=`M ${points.join(" L ")} L ${x(rows.length-1)},${bottom} L ${left},${bottom} Z`;
+    svg.append(svgElement("path",{d:area,fill:"url(#area-fill)"}),svgElement("polyline",{points:points.join(" "),fill:"none",stroke:"#287eab","stroke-width":2.8,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    const cross=svgElement("line",{x1:left,y1:top,x2:left,y2:bottom,stroke:"#80a7bf","stroke-width":1,"stroke-dasharray":"3 4",visibility:"hidden"});svg.append(cross);
+    const peakRow=rows.reduce((best,r)=>r.value>best.value?r:best,rows[0]);
+    rows.forEach((row,i)=>{
+        const cx=x(i),cy=y(row.value),isPeak=row===peakRow;
+        const dot=svgElement("circle",{cx,cy,r:isPeak?5:3.2,fill:isPeak?"#0f897f":"#287eab",stroke:"#fff","stroke-width":1.5});svg.append(dot);
+        if(i%3===0||i===rows.length-1)svg.append(svgElement("text",{x:cx,y:249,"text-anchor":"middle","font-size":11,fill:"#6d8194"},row.key));
+        const hit=svgElement("circle",{cx,cy,r:10,fill:"transparent",tabindex:0,role:"img","aria-label":`${row.key} ${format(row.value)} 次请求`});
+        function show(){cross.setAttribute("x1",cx);cross.setAttribute("x2",cx);cross.setAttribute("visibility","visible");dot.setAttribute("r",6);tip.replaceChildren(element("span",null,row.key+" 请求量"),element("strong",null,format(row.value)+" 次"));const parent=svg.parentElement.getBoundingClientRect();const point=svg.createSVGPoint();point.x=cx;point.y=cy;const pos=point.matrixTransform(svg.getScreenCTM());tip.style.left=`${Math.min(parent.width-65,Math.max(65,pos.x-parent.left))}px`;tip.style.top=`${Math.max(45,pos.y-parent.top)}px`;tip.classList.add("visible");}
+        function hide(){cross.setAttribute("visibility","hidden");dot.setAttribute("r",isPeak?5:3.2);tip.classList.remove("visible");}
+        hit.addEventListener("mouseenter",show);hit.addEventListener("mouseleave",hide);hit.addEventListener("focus",show);hit.addEventListener("blur",hide);svg.append(hit);
+    });
+    $("peak-hour").textContent=peakRow.key;$("peak-count").textContent=format(peakRow.value);
+}
+async function fetchText(url){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{const response=await fetch(url,{cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error(`无法读取 ${url.split("/").pop()}（HTTP ${response.status}）`);return await response.text();}
+    finally{clearTimeout(timer);}
+}
+async function readDate(){try{const d=(await fetchText("/report/latest_date.txt")).trim();return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:null;}catch(e){return null;}}
+let loading=false,loaded=false;
+async function loadData(){
+    if(loading)return;loading=true;$("refresh").disabled=true;$("load-status").dataset.state="loading";$("message").textContent="正在加载统计数据…";
+    try{
+        // Both files are updated independently by daily_report.sh. Retry if the date
+        // visibly changes during a read, without claiming cross-file atomicity.
+        let reportDate,rows;
+        for(let attempt=0;attempt<2;attempt++){
+            const before=await readDate();rows=parseCSV(await fetchText("/report/summary.csv"));reportDate=await readDate();
+            if(before===reportDate||attempt===1){if(before!==reportDate)reportDate=null;break;}
         }
-
-        return lines.filter(line => line.trim()).map(line => {
-            const match = line.match(
-                /^([^,]+),(?:"((?:[^"]|"")*)"|([^,]*)),([0-9]+)$/
-            );
-
-            if (!match) {
-                throw new Error("CSV 数据格式异常");
-            }
-
-            return {
-                category: match[1],
-                key: (match[2] ?? match[3]).replace(/""/g, '"'),
-                value: Number(match[4])
-            };
-        });
-    }
-
-    // 绘制横向柱状图
-    function drawBars(id, rows, useStatusNames = false) {
-        const container = $(id);
-        container.replaceChildren();
-
-        if (!rows.length) {
-            container.textContent = "暂无相关记录";
-            return;
-        }
-
-        const max = Math.max(1, ...rows.map(r => r.value));
-
-        rows.forEach(row => {
-            const item = document.createElement("div");
-            item.className = "bar-item";
-
-            const label = document.createElement("div");
-            label.className = "bar-label";
-
-            const name = document.createElement("span");
-            name.textContent = useStatusNames
-                ? statusNames[row.key] || row.key
-                : row.key;
-
-            const value = document.createElement("span");
-            value.textContent = format(row.value);
-
-            label.append(name, value);
-
-            const track = document.createElement("div");
-            track.className = "bar-track";
-
-            const fill = document.createElement("div");
-            fill.className = "bar-fill";
-            fill.style.width = `${row.value / max * 100}%`;
-
-            if (useStatusNames) {
-                if (row.key.startsWith("5")) {
-                    fill.style.background = "#bd6863";
-                } else if (row.key.startsWith("4")) {
-                    fill.style.background = "#c6a05b";
-                } else if (row.key.startsWith("2")) {
-                    fill.style.background = "#569784";
-                }
-            }
-
-            track.append(fill);
-            item.append(label, track);
-            container.append(item);
-        });
-    }
-
-    // 创建 SVG 图形元素
-    function svgElement(tag, attrs, text = "") {
-        const element = document.createElementNS(
-            "http://www.w3.org/2000/svg", tag
-        );
-
-        Object.entries(attrs).forEach(([key, value]) => {
-            element.setAttribute(key, value);
-        });
-
-        element.textContent = text;
-        return element;
-    }
-
-    // 绘制24小时访问量折线图
-    function drawTrend(rows) {
-        const svg = $("trend");
-        svg.replaceChildren();
-
-        rows = [...rows].sort((a, b) =>
-            a.key.localeCompare(b.key)
-        );
-
-        const left = 65;
-        const right = 870;
-        const top = 20;
-        const bottom = 240;
-
-        const peak = Math.max(1, ...rows.map(r => r.value));
-        const max = Math.ceil(peak / 1000) * 1000;
-
-        const x = i =>
-            left + i * (right - left) / (rows.length - 1);
-
-        const y = value =>
-            bottom - value / max * (bottom - top);
-
-        // 绘制水平参考线
-        for (let i = 0; i <= 4; i++) {
-            const value = max * i / 4;
-            const py = y(value);
-
-            svg.append(svgElement("line", {
-                x1: left, y1: py,
-                x2: right, y2: py,
-                stroke: "#e3e9ef"
-            }));
-
-            svg.append(svgElement("text", {
-                x: left - 12, y: py + 4,
-                "text-anchor": "end",
-                "font-size": 12,
-                fill: "#728397"
-            }, format(value)));
-        }
-
-        // 绘制折线
-        const points = rows.map((r, i) =>
-            `${x(i)},${y(r.value)}`
-        ).join(" ");
-
-        svg.append(svgElement("polyline", {
-            points: points,
-            fill: "none",
-            stroke: "#427eae",
-            "stroke-width": 3,
-            "stroke-linejoin": "round"
-        }));
-
-        // 绘制数据点和小时标签
-        rows.forEach((row, i) => {
-            const dot = svgElement("circle", {
-                cx: x(i),
-                cy: y(row.value),
-                r: 3.5,
-                fill: "#427eae"
-            });
-
-            dot.append(svgElement("title", {},
-                `${row.key}：${format(row.value)} 次请求`
-            ));
-
-            svg.append(dot);
-
-            if (i % 3 === 0 || i === 23) {
-                svg.append(svgElement("text", {
-                    x: x(i), y: 263,
-                    "text-anchor": "middle",
-                    "font-size": 12,
-                    fill: "#728397"
-                }, row.key));
-            }
-        });
-    }
-
-    // 读取分析结果并更新网页
-    async function loadData() {
-        $("refresh").disabled = true;
-        $("message").textContent = "正在加载统计数据...";
-
-        try {
-            const response = await fetch("/report/summary.csv", {
-                cache: "no-store"
-            });
-
-            if (!response.ok) {
-                throw new Error("无法读取统计文件");
-            }
-
-            const rows = parseCSV(await response.text());
-
-            const group = name =>
-                rows.filter(r => r.category === name);
-
-            const overview = Object.fromEntries(
-                group("overview").map(r => [r.key, r.value])
-            );
-
-            const total = overview.total_requests;
-            const ips = overview.unique_ips;
-            const errors = overview.errors_5xx;
-            const hourly = group("hourly");
-
-            if (![total, ips, errors].every(Number.isFinite)
-                || hourly.length !== 24) {
-                throw new Error("统计数据不完整");
-            }
-
-            $("total").textContent = format(total);
-            $("ips").textContent = format(ips);
-            $("errors").textContent = format(errors);
-
-            $("rate").textContent =
-                (total ? errors / total * 100 : 0)
-                .toFixed(3) + "%";
-
-            drawTrend(hourly);
-            drawBars("topUrls", group("top_url"));
-            drawBars("statuses", group("status"), true);
-            drawBars("errorDetails", group("error_status"), true);
-
-            $("message").textContent =
-                "数据加载成功 | 刷新时间：" +
-                new Date().toLocaleString("zh-CN");
-
-        } catch (error) {
-            $("message").textContent =
-                "加载失败：" + error.message +
-                "，请检查报告文件及 Web 服务。";
-
-        } finally {
-            $("refresh").disabled = false;
-        }
-    }
-
-    // 网页打开时自动加载数据
-    loadData();
+        const group=name=>rows.filter(r=>r.category===name),overview=Object.fromEntries(group("overview").map(r=>[r.key,r.value]));
+        const {total_requests:total,unique_ips:ips,errors_5xx:errors}=overview,hourly=group("hourly"),status=group("status"),topUrls=group("top_url");
+        if(![total,ips,errors].every(Number.isSafeInteger)||hourly.length!==24||new Set(hourly.map(r=>r.key)).size!==24||hourly.some(r=>!/^([01][0-9]|2[0-3]):00$/.test(r.key)))throw new Error("统计数据不完整");
+        $("total").textContent=format(total);$("ips").textContent=format(ips);$("errors").textContent=format(errors);$("rate").textContent=(total?errors/total*100:0).toFixed(3)+"%";
+        $("report-date").textContent=reportDate||"未提供";
+        $("top-page").textContent=topUrls.length?[...topUrls].sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key))[0].key:"--";
+        drawTrend(hourly);drawDonut(status);drawBars("topUrls",topUrls);drawBars("statuses",status,true);drawBars("errorDetails",group("error_status"),true);
+        loaded=true;$("load-status").dataset.state=reportDate?"ready":"warning";
+        const now=new Date().toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});$("message").textContent=(reportDate?"数据加载成功":"日期暂不可用")+" · "+now;
+    }catch(error){$("load-status").dataset.state="error";$("message").textContent=(loaded?"刷新失败，保留上次数据：":"加载失败：")+(error.name==="AbortError"?"请求超时":error.message);if(!loaded)$("report-date").textContent="未提供";}
+    finally{loading=false;$("refresh").disabled=false;}
+}
+const navLinks=[...document.querySelectorAll(".nav a")];
+function selectNav(link){navLinks.forEach(a=>{a.classList.toggle("active",a===link);if(a===link)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");});}
+navLinks.forEach(a=>a.addEventListener("click",()=>selectNav(a)));
+let navQueued=false;function updateNav(){navQueued=false;let current=navLinks[0];for(const a of navLinks){const section=document.getElementById(a.hash.slice(1));if(section&&section.getBoundingClientRect().top<=120)current=a;}if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4&&window.scrollY>0)current=navLinks[navLinks.length-1];selectNav(current);}
+window.addEventListener("scroll",()=>{if(!navQueued){navQueued=true;requestAnimationFrame(updateNav);}},{passive:true});
+loadData();
 </script>
-
 </body>
 </html>
