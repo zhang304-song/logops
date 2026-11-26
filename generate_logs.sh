@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 # 默认参数
 count=100000
 out="data/logs/access.log"
+report_date="2026-11-26"
+seed=42
 
 # 日志输出函数
 log() {
@@ -23,7 +25,7 @@ trap 'die "脚本第 $LINENO 行执行失败"' ERR
 
 # 使用说明
 usage() {
-    echo "用法：./generate_logs.sh [--count N] [--out FILE]"
+    echo "用法：./generate_logs.sh [--count N] [--out FILE] [--date YYYY-MM-DD] [--seed N]"
     echo "功能：生成模拟 Nginx 网站访问日志。"
 }
 
@@ -37,6 +39,22 @@ while [[ $# -gt 0 ]]; do
                 exit 2
             }
             count="$2"
+            shift 2
+            ;;
+        --date)
+            [[ $# -ge 2 && "$2" != --* ]] || {
+                usage >&2
+                exit 2
+            }
+            report_date="$2"
+            shift 2
+            ;;
+        --seed)
+            [[ $# -ge 2 && "$2" != --* ]] || {
+                usage >&2
+                exit 2
+            }
+            seed="$2"
             shift 2
             ;;
         --out)
@@ -64,6 +82,23 @@ if ! [[ "$count" =~ ^[1-9][0-9]{0,6}$ ]]; then
     exit 2
 fi
 
+# 验证日志日期
+if [[ ! $report_date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+   ! canonical_date=$(LC_ALL=C date -d "$report_date" +%F 2>/dev/null) ||
+   [[ $canonical_date != "$report_date" ]]; then
+    echo "错误：日志日期不合法" >&2
+    exit 2
+fi
+
+# 转换为 Nginx 日志日期格式
+log_date=$(LC_ALL=C date -d "$report_date" +%d/%b/%Y)
+
+# 验证随机种子
+if [[ ! $seed =~ ^(0|[1-9][0-9]{0,8})$ ]]; then
+    echo "错误：随机种子不合法" >&2
+    exit 2
+fi
+
 # 避免覆盖已有日志
 if [[ -e "$out" || -L "$out" ]]; then
     [[ -f "$out" && ! -L "$out" ]] \
@@ -84,10 +119,10 @@ log "目标日志数量：$count"
 
 # 2. 生成模拟访问日志
 
-LC_ALL=C awk -v count="$count" '
+LC_ALL=C awk -v count="$count" -v seed="$seed" -v log_date="$log_date" '
 BEGIN {
-    # 固定随机种子
-    srand(42)
+    # 根据参数设置随机种子
+    srand(seed)
 
     # 设置15种网站访问路径
     split("/ /index.html /courses /course/linux /course/docker /login /register /search /profile /download /api/courses /api/news /help /about /contact", urls, " ")
@@ -154,8 +189,8 @@ BEGIN {
                 bytes = 0
 
             # 输出Nginx标准访问日志
-            printf "10.42.%d.%d - - [26/Nov/2026:%02d:%02d:%02d +0800] \"GET %s HTTP/1.1\" %d %d \"-\" \"LogOps-Simulator/1.0\"\n",
-                ip3, ip4, hour, minute, second,
+            printf "10.42.%d.%d - - [%s:%02d:%02d:%02d +0800] \"GET %s HTTP/1.1\" %d %d \"-\" \"LogOps-Simulator/1.0\"\n",
+                ip3, ip4, log_date, hour, minute, second,
                 url, status, bytes
         }
 

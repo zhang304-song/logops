@@ -1,0 +1,2 @@
+*/5 * * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash ./recover.sh >> out/cron_check.log 2>&1 # LOGOPS_CRON_CHECK
+5 0 * * * cd "__PROJECT_DIR__" && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash ./daily_report.sh >> out/cron_daily.log 2>&1 # LOGOPS_CRON_DAILY

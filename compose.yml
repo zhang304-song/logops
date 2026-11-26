@@ -3,7 +3,7 @@ name: logops
 services:
   # Web 网页服务
   web:
-    image: logops-web:multi-r2
+    image: "${LOGOPS_WEB_IMAGE:-logops-web:multi-r2}"
 
     build:
       context: .
