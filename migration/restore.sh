@@ -53,7 +53,8 @@ docker tag "$(cat "$package/web-image.txt")" "$image"
     printf 'COMPOSE_PROJECT_NAME=%s\nLOGOPS_WEB_IMAGE=%s\nWEB_BIND=127.0.0.1\nWEB_PORT=%s\n' "$project" "$image" "$port"
 } >> .env
 chmod 600 .env
-tar --no-same-owner -xzf "$package/runtime-data.tar.gz"
+# 严格 umask 用于密码文件；业务归档须恢复其原有读取权限。
+tar --no-same-owner --same-permissions -xzf "$package/runtime-data.tar.gz"
 sha256sum -c "$package/runtime-files.sha256"
 # 创建脚本时的 umask 不影响 nginx 对挂载报告的读取。
 chmod 755 data data/logs out conf
