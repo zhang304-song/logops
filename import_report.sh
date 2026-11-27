@@ -23,7 +23,9 @@ source_log=$2
 csv=$3
 
 # 日期格式检查
-if [[ ! $report_date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+if [[ ! $report_date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+   ! canonical=$(LC_ALL=C date -d "$report_date" +%F 2>/dev/null) ||
+   [[ $canonical != "$report_date" ]]; then
     echo "ERROR: 日期格式错误" >&2
     exit 2
 fi
@@ -45,6 +47,11 @@ if grep -Fxq '\.' "$csv"; then
     echo "ERROR: CSV包含非法结束标记" >&2
     exit 1
 fi
+
+# 与备份/迁移共用写入锁，也覆盖单独调用本脚本的情况。
+mkdir -p out
+exec 7>>out/.import.lock
+flock -w 30 7 || { echo 'ERROR: 数据库导入或快照任务正在执行' >&2; exit 1; }
 
 # 通过数据库事务完成数据导入
 {

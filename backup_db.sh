@@ -49,6 +49,10 @@ flock -w 30 8 || die "无法获取部署文件锁"
 exec 9>>out/.daily.lock
 flock -w 30 9 || die "无法获取每日任务文件锁"
 
+# 单独运行 import_report.sh 也必须等待，避免 dump 与参考记录跨越一次写入。
+exec 7>>out/.import.lock
+flock -w 30 7 || die "无法获取数据库导入文件锁"
+
 # 2. 检查数据库状态
 cid=$(docker compose ps -q db)
 

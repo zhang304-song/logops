@@ -40,7 +40,8 @@ fi
 
 log "开始检查系统依赖..."
 
-for cmd in bash docker awk sed grep openssl; do
+for cmd in bash docker awk sed grep openssl curl ss flock df free \
+    sort uniq wc date git tar gzip sha256sum realpath cmp; do
     command -v "$cmd" >/dev/null 2>&1 \
         || die "缺少依赖：$cmd"
 

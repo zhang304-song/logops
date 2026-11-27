@@ -2,8 +2,18 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-source .env
 export LC_ALL=C
+
+if [[ $# -gt 0 ]]; then
+    if [[ $# -eq 1 && $1 == --help ]]; then
+        echo '用法: ./tests/web_benchmark.sh'
+        echo '需要先启动 logops-baseline-r2-test、logops-alpine-r2-test、logops-multi-r2-test 三个对照容器。'
+        exit 0
+    fi
+    echo '用法: ./tests/web_benchmark.sh [--help]' >&2
+    exit 2
+fi
+source .env
 
 # 三组测试容器
 names=(

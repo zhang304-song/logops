@@ -1,0 +1,143 @@
+LogOps 换电脑迁移说明
+
+一、先在同学电脑准备环境
+
+这套脚本在 Linux 中运行。Windows 电脑建议单独建一个 Ubuntu 22.04
+虚拟机，再用 VS Code Remote SSH 连接它。不要在 PowerShell 或 Git Bash
+里直接运行项目脚本。Intel / AMD 电脑用 amd64 / x86_64 的 Ubuntu 镜像。
+建议给虚拟机 2 核、4 GB 内存、30 GB 磁盘；安装依赖时需要联网。
+当前离线包是 linux/amd64，ARM 电脑不能直接使用本包镜像。
+
+已有环境先检查：
+  cat /etc/os-release
+  uname -m
+  docker version --format 'Client={{.Client.Version}} Server={{.Server.Version}}'
+  docker compose version
+  docker ps
+
+要求 Ubuntu 22.04、Docker 客户端和服务端均为 24.x、Compose v2。
+不要只看客户端版本。不要覆盖同学现有的 Docker 安装；最好用新的虚拟机。
+同目录的 ubuntu22-runtime.tar.gz 提供本次服务器使用的 Docker 24.0.9
+及 Compose 2.40.3 和安装脚本，仅用于全新 Ubuntu 22.04 amd64 虚拟机。
+安装脚本会联网安装 Ubuntu 常用工具，系统包本身不包含在离线镜像包里。
+如果这个文件未与迁移包一起提供，则先按 Docker 官方文档准备上述环境。
+
+全新虚拟机中，解压环境工具包后：
+  tar -xzf ubuntu22-runtime.tar.gz
+  cd ubuntu22-runtime
+  sudo bash prepare-ubuntu.sh
+
+退出 Ubuntu 登录会话再重新登录，让 docker 用户组生效，再检查上面五条命令。
+安装脚本仅针对全新环境；当前迁移验证使用的是已安装好的 Ubuntu 环境，
+尚未在同学实际电脑上验证虚拟机安装过程。
+
+二、把整个迁移目录复制进 Ubuntu
+
+可用虚拟机共享文件夹或 U 盘，把 logops-migration-* 整个目录复制到
+Ubuntu 家目录，例如 $HOME/logops-package。不要只复制 .sh 和 compose.yml。
+不要在 Windows 上编辑后另存 Bash 文件，以免产生 CRLF 换行。
+
+  cd "$HOME/logops-package"
+  sha256sum -c SHA256SUMS
+  bash restore.sh --dest "$HOME/logops-migrated" --port 18080
+
+--dest 必须是还不存在的 Linux 绝对目录；路径建议只用英文字母、数字、
+下划线、短横线。18080 被占用时换 18081。导入过程可能需要几分钟。
+
+出现下面这行才算导入通过：
+  PASS: 文件哈希、数据库全部业务记录、容器健康和 HTTP 下载均通过
+
+脚本导入离线镜像、克隆 Git 历史、恢复原始日志与报表、创建独立数据卷、
+恢复数据库，并逐字节比较全部业务记录。它会生成新数据库密码，
+不需要阿里云密码、云服务器 SSH 私钥或原来的数据库密码。
+不要手工复制 /var/lib/docker 或把旧 .env 覆盖回来。
+
+三、打开网页和检查
+
+在 Ubuntu 虚拟机内部浏览器打开 http://127.0.0.1:18080。
+在 Windows 浏览器访问时，使用 VS Code 的“端口”面板转发 Ubuntu 的
+18080 端口，或在 Windows 终端执行（替换用户名和虚拟机 IP）：
+  ssh -N -L 18080:127.0.0.1:18080 USER@VM_IP
+
+然后 Windows 浏览器打开 http://127.0.0.1:18080。
+
+在 Ubuntu 项目目录：
+  cd "$HOME/logops-migrated"
+  docker compose ps
+  ./check.sh
+  git log --oneline -10
+
+刚导入时看板日期等于备份日期，后续 ./deploy.sh 或 ./daily_report.sh
+会处理前一天数据、推进看板日期，数值随模拟数据改变，属于正常行为。
+
+四、继续验证老师要求的全流程
+
+  ./init.sh
+  ./init.sh
+  ./deploy.sh
+  ./check.sh
+
+init 重复运行不能更改密码。deploy 会实际重新构建镜像、启动容器并分析日报。
+使用的基础镜像已包含在离线包中，以上步骤无需访问镜像仓库。
+恢复验证与后续部署的输出应分开保存，避免混淆备份时和新日报的数值。
+
+再测试故障：
+  docker compose stop web
+  ./check.sh; echo "exit=$?"
+  ./recover.sh
+  ./check.sh
+
+停止后应有告警且 exit=1；recover 后两容器应 healthy，check 应退出 0。
+
+数据库备份和恢复演练：
+  ./backup_db.sh
+  ls -dt backups/db/backup-*
+  ./restore_db.sh --backup backups/db/实际生成的目录名
+
+保留数据的停止和重建：
+  docker compose down
+  docker compose up -d --no-build --pull never --wait
+  ./check.sh
+
+平时不要使用 down -v，它会删除这个副本的数据库卷。
+
+五、定时任务最后再安装
+
+试迁移不用安装 Cron。确认同学这份副本需要每天自动运行后再执行：
+  sudo timedatectl set-timezone Asia/Shanghai
+  sudo systemctl enable --now cron
+  ./install_cron.sh
+  crontab -l
+
+install_cron.sh 会替换当前 Linux 账号已有的 LogOps 任务，因此不要在
+同账号已有正式 LogOps 时给测试副本安装 Cron。
+
+六、出错时按顺序检查
+
+1. permission denied / Docker socket：重新登录 Linux，让 docker 组生效。
+2. SHA256 校验失败：重新复制整个包，不要继续导入。
+3. 端口占用：选新的端口和新的目标目录再导入。
+4. 目标目录已存在：先看其中的 .env、docker compose ps、docker compose logs；
+   保留现场，用另一个新目录重试，不要覆盖已运行的副本。
+5. healthy 等待失败：在目标目录执行 docker compose logs --tail=80，检查
+   磁盘、内存和挂载权限。不要将告警阈值调高来掩盖环境资源不足。
+6. 新电脑原始日志统计与旧机略有差异：使用包内相同的原始日志进行比较，
+   不要重新随机生成后期待跨 awk 实现得到完全相同的序列。
+
+迁移文件：
+  logops-source.bundle       完整当前分支 Git 历史
+  logops-source.tar.gz       已提交源码备用
+  logops-images.tar.gz       三组项目镜像和所需基础镜像
+  runtime-data.tar.gz        data、out、backups 目录
+  database.dump              PostgreSQL 业务数据库
+  business-reference.txt     数据库全部业务记录核对基线
+  runtime-files.sha256       业务文件逐项校验表
+  settings.env               非密码配置
+  SHA256SUMS                 迁移包整体校验表
+
+官方环境资料（2026-11-28 核对）：
+  https://docs.docker.com/engine/install/ubuntu/
+  https://docs.docker.com/engine/install/binaries/
+  https://docs.docker.com/compose/install/linux/
+
+本包不携带操作系统、虚拟机软件和云服务账号；不要求购买第二台云服务器。
