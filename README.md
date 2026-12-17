@@ -14,6 +14,10 @@ Nginx 和 PostgreSQL 实现日志处理、容器化部署、
 系统使用自行生成的模拟 Nginx 访问日志，
 不采集真实用户隐私数据，不依赖外部在线业务服务。
 
+**教室答辩**　打开 [Workbench 现场命令清单](DEFENSE.md)，从 `~/work` 克隆本仓库开始。
+看板默认通过服务器 IP 直连，端口由 `.env` 中的 `WEB_PORT` 指定。
+仅在老师允许访问的网络使用直连模式。页面与报表下载没有登录验证。
+
 ## 2. 功能清单
 
 ### 必做功能
@@ -87,7 +91,32 @@ docker image inspect nginx:1.31.8 postgres:16-alpine
 
 ## 4. 快速部署
 
-### 离线交付包导入
+### 从 GitHub 部署到老师的服务器
+
+在教室电脑打开阿里云 Workbench，以本组账号登录。确认 Docker 已有
+`nginx:1.31.8` 和 `postgres:16-alpine`。缺少镜像时，按[清单](DEFENSE.md)预先导入。
+
+```bash
+cd ~/work
+git clone https://github.com/zhang304-song/logops.git
+cd logops
+./init.sh
+./init.sh
+grep -E '^WEB_(BIND|PORT|INTERNAL_PORT)=' .env
+```
+
+在此目录完成六步演示。源码部署现场生成日志、报表及数据库记录，无需恢复旧数据。
+如果老师分配了其他端口，请在部署前按下表修改本次生成的 `.env`。
+
+| 参数 | 新部署默认值 | 用途 |
+| --- | --- | --- |
+| `WEB_BIND` | `0.0.0.0` | 发布到宿主机所有 IPv4 接口。仅本机或 SSH 转发时改为 `127.0.0.1` |
+| `WEB_PORT` | `8080` | 浏览器访问的服务器端口，可按组更换 |
+| `WEB_INTERNAL_PORT` | `8080` | 容器内 Nginx 监听端口，替换宿主机端口时保持不变 |
+
+只发布 Web 端口。PostgreSQL 留在 Compose 网络。不要为演示修改服务器防火墙或安全组。
+
+### 离线交付包导入（仅在 GitHub 不可用时）
 
 在已安装 Docker 24、Compose v2 和上述依赖的 Ubuntu 22.04
 环境中，将交付目录放到本机，进入该目录后执行：
@@ -108,12 +137,12 @@ git clone -b master logops-source.bundle logops
 
 交付包同时提供 `logops-source.tar.gz`，可用
 `tar -xzf logops-source.tar.gz` 解压源码。
-现场展示 Git 提交记录时使用 bundle 克隆方式。
+离线展示 Git 提交记录时使用 bundle 克隆方式。已成功从 GitHub 克隆时跳过本节。
 
 ### 三条命令部署
 
-进入克隆得到的 logops 项目目录，
-执行以下三条命令：
+进入克隆得到的 logops 项目目录。日常运行使用以下三条命令。
+课堂演示按下方六步执行，仅在老师允许时安装定时任务，避免自动恢复影响故障演示。
 
 ```bash
 ./deploy.sh
@@ -130,21 +159,24 @@ git clone -b master logops-source.bundle logops
 定时任务安装要求 Cron 正常运行，
 服务器时区为 Asia/Shanghai。
 
-默认服务器访问地址：
+### 浏览器访问
 
-http://127.0.0.1:8080
+在教室浏览器打开 `http://服务器IP:8080/`。把“服务器IP”换为老师提供的可达地址，
+端口使用实际的 `WEB_PORT`。不要把 `0.0.0.0`、Workbench 网址或服务器自检地址填入浏览器。
+若老师提供统一的 Web 入口，按指定网址访问。
 
-如果项目部署于远程服务器，可通过 SSH 端口转发访问：
+已有项目的 `./init.sh` 保留原 `.env`。要把本组原来的本机模式改为直连，确认
+老师已限制访问来源，在原部署目录执行以下命令。更换端口时也可按此操作，先修改 `WEB_PORT`。
 
 ```bash
-ssh -N -L 18080:127.0.0.1:8080 USER@SERVER_IP
+sed -i 's/^WEB_BIND=.*/WEB_BIND=0.0.0.0/' .env
+docker compose config -q && docker compose up -d --no-build --pull never --no-deps --wait web
+docker compose ps
+./check.sh
 ```
 
-将 USER 和 SERVER_IP 替换为实际登录用户名与服务器地址。
-
-随后在本地浏览器访问：
-
-http://127.0.0.1:18080
+备用方案为 `WEB_BIND=127.0.0.1` 配合 SSH 本地端口转发。切换方式、检查命令及
+教室电脑上的 PowerShell 命令见[现场清单](DEFENSE.md#ssh)。
 
 ### 现场演示顺序
 
@@ -164,9 +196,8 @@ http://127.0.0.1:18080
 5. 执行 `docker compose stop web` 后立即运行 `./check.sh; echo $?`，
    展示退出码 1 和 `out/alert.log`，随后用 `./recover.sh` 恢复服务。
    每五分钟的自动恢复任务也会启动故障容器，演示时应连续完成这一步。
-6. 执行 `docker inspect "$(docker compose ps -q web)"` 查看 Mounts，
-   再用 `docker compose down` 和 `docker compose up -d --wait` 重建容器，
-   核对日志、报告及数据库数据。保留数据时使用不带 `-v` 的 down。
+6. 用 `docker inspect` 查看 Web 和 DB 的 Mounts，重启本组双服务，
+   比较文件校验值和数据库业务快照。完整命令见[现场清单](DEFENSE.md)。
 
 ### 重新生成交付包
 

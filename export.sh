@@ -60,8 +60,9 @@ cd logops
 ./install_cron.sh
 ./check.sh
 
-默认访问地址为服务器本机 http://127.0.0.1:8080。
-从个人电脑访问云服务器时，使用 README 中的 SSH 端口转发命令。
+新部署默认在所有 IPv4 接口发布 Web 端口。请将入站来源限制到演示网络。
+浏览器打开 http://<服务器IP或域名>:8080/，地址与端口按现场配置替换。
+已有 .env 的项目请先按 README 核对 WEB_BIND 和 WEB_PORT。
 任务书六步现场演示、样例日志生成和故障恢复步骤见 README。
 TEXT
 

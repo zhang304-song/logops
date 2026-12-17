@@ -215,13 +215,19 @@ phase="日志分析及入库"
 
 ./daily_report.sh
 
-# 8. 输出部署结果
-host="$WEB_BIND"
-
-if [[ $host == "0.0.0.0" ]]; then
-    host="127.0.0.1"
-fi
-
+# 8. 区分服务器自检与浏览器访问，公网地址由课堂环境提供。
 log "PASS: LogOps 一键部署成功"
-log "服务器访问地址: http://${host}:${WEB_PORT}"
+case "$WEB_BIND" in
+    0.0.0.0)
+        log "教室浏览器: http://<服务器IP或域名>:${WEB_PORT}/ （请替换尖括号及其中内容）"
+        log "服务器本机自检: curl -fsS http://127.0.0.1:${WEB_PORT}/health"
+        ;;
+    127.0.0.1)
+        log "仅限服务器本机访问: http://127.0.0.1:${WEB_PORT}/"
+        log "课堂直连请先确认访问范围，再将 .env 中 WEB_BIND 改为 0.0.0.0 并重新部署"
+        ;;
+    *)
+        log "Web 访问地址: http://${WEB_BIND}:${WEB_PORT}/"
+        ;;
+esac
 log "========== LogOps 一键部署结束 =========="
