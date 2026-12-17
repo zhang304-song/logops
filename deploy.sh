@@ -20,6 +20,32 @@ usage() {
     echo "--simulate-failure 用于测试部署回滚"
 }
 
+ensure_image() {
+    local ref=$1 rc
+    if docker image inspect "$ref" >/dev/null 2>&1; then
+        log "复用本地镜像 $ref"
+        return 0
+    fi
+
+    command -v timeout >/dev/null || die "自动拉取依赖 timeout，请安装 coreutils 或先离线导入 $ref"
+    log "本地缺少 $ref，开始拉取（超时 ${pull_timeout} 秒）"
+    if timeout --kill-after=5s "${pull_timeout}s" docker pull "$ref"; then
+        docker image inspect "$ref" >/dev/null \
+            || die "拉取后无法读取 $ref，请检查 Docker 服务和镜像标签"
+        log "镜像已就绪 $ref"
+    else
+        rc=$?
+        if (( rc == 124 || rc == 137 )); then
+            log "ERROR: 拉取 $ref 超时或被终止" >&2
+        else
+            log "ERROR: 拉取 $ref 失败，退出码 $rc" >&2
+        fi
+        log '网络恢复后重试 ./deploy.sh，或将离线镜像包上传至 ~/work/ 后执行：' >&2
+        log 'docker load -i "$HOME/work/logops-images.tar.gz" && ./deploy.sh' >&2
+        exit 1
+    fi
+}
+
 simulate_failure=0
 
 case "${1:-}" in
@@ -51,6 +77,9 @@ set +a
 
 [[ ${HEALTH_TIMEOUT:-} =~ ^[1-9][0-9]{0,5}$ ]] \
     || die "健康检查超时时间配置不合法"
+pull_timeout=${LOGOPS_PULL_TIMEOUT:-120}
+[[ $pull_timeout =~ ^[1-9][0-9]{0,5}$ ]] \
+    || die "LOGOPS_PULL_TIMEOUT 必须是 1 到 999999 之间的整数（秒）"
 
 docker compose config -q
 
@@ -58,8 +87,6 @@ command -v flock >/dev/null || die "缺少 flock"
 
 exec 8>out/.deploy.lock
 flock -n 8 || die "已有部署任务正在执行"
-
-./generate_logs.sh
 
 # 2. 记录部署前的状态
 image="${LOGOPS_WEB_IMAGE:-logops-web:multi-r2}"
@@ -98,11 +125,6 @@ if [[ -n $web_id || -n $db_id ]]; then
 
     [[ $running_image == "$old_image" ]] \
         || die "运行镜像与正式镜像标签不一致"
-fi
-
-if [[ -n $old_image ]]; then
-    docker tag "$old_image" "$backup"
-    log "原镜像已保留: $backup"
 fi
 
 # 3. 定义回滚机制
@@ -166,8 +188,20 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# 4. 构建候选镜像
+# 4. 基础镜像齐备后再生成日志、备份 Web 镜像并构建候选版本。
+phase="基础镜像准备"
+ensure_image nginx:1.31.8
+ensure_image postgres:16-alpine
+
+phase="模拟日志准备"
+./generate_logs.sh
+
 phase="镜像构建"
+if [[ -n $old_image ]]; then
+    docker tag "$old_image" "$backup"
+    log "原镜像已保留: $backup"
+fi
+
 build_options=()
 if [[ ${LOGOPS_BUILD_NO_CACHE:-0} == 1 ]]; then
     build_options+=(--no-cache)
@@ -175,9 +209,6 @@ fi
 if (( simulate_failure == 1 )); then
     build_options+=(--label "logops.rollback-test=$version")
 fi
-
-docker image inspect nginx:1.31.8 \
-    postgres:16-alpine >/dev/null
 
 log "开始构建候选镜像"
 

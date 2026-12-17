@@ -75,38 +75,25 @@ ss、flock、cron 等工具。
 项目既可以运行在云服务器上，也可以运行在
 满足上述依赖条件的本地 Linux 环境中。
 
-部署前需准备以下基础镜像：
-
-- nginx:1.31.8
-- postgres:16-alpine
-
-检查基础镜像：
-
-```bash
-docker image inspect nginx:1.31.8 postgres:16-alpine
-```
-
-首次运行前需提前下载基础镜像或导入离线镜像包。
-项目运行及镜像构建不依赖在线 CDN。
+`deploy.sh` 逐个检查 `nginx:1.31.8` 和 `postgres:16-alpine`。本机已有的镜像直接复用，
+仅对缺少的镜像执行 `docker pull`。拉取使用 Ubuntu 自带的 `timeout`，每个镜像默认限时 120 秒。
+如需调整，可在项目 `.env` 中设置 `LOGOPS_PULL_TIMEOUT=180`。原有配置文件无需更新。
 
 ## 4. 快速部署
 
 ### 从 GitHub 部署到老师的服务器
 
-在教室电脑打开阿里云 Workbench，以本组账号登录。确认 Docker 已有
-`nginx:1.31.8` 和 `postgres:16-alpine`。缺少镜像时，按[清单](DEFENSE.md)预先导入。
+在阿里云 Workbench 登录本组账号，进入空的工作目录。已安装上述依赖且获准使用默认端口 8080 时，执行以下三条命令即可从源码部署。
 
 ```bash
-cd ~/work
 git clone https://github.com/zhang304-song/logops.git
 cd logops
-./init.sh
-./init.sh
-grep -E '^WEB_(BIND|PORT|INTERNAL_PORT)=' .env
+time ./deploy.sh
 ```
 
-在此目录完成六步演示。源码部署现场生成日志、报表及数据库记录，无需恢复旧数据。
-如果老师分配了其他端口，请在部署前按下表修改本次生成的 `.env`。
+脚本自动初始化、准备基础镜像、构建 Web 镜像、启动双服务、等待健康检查并生成日报和数据库记录。
+如果老师分配了其他端口，在运行最后一条命令前执行 `./init.sh`，按下表修改 `.env`。
+正式答辩需要展示各步骤，请按[现场清单](DEFENSE.md)的顺序操作。
 
 | 参数 | 新部署默认值 | 用途 |
 | --- | --- | --- |
@@ -116,7 +103,16 @@ grep -E '^WEB_(BIND|PORT|INTERNAL_PORT)=' .env
 
 只发布 Web 端口。PostgreSQL 留在 Compose 网络。不要为演示修改服务器防火墙或安全组。
 
-### 离线交付包导入（仅在 GitHub 不可用时）
+### 已克隆源码但镜像下载失败
+
+脚本会在构建和切换服务前退出，已下载的镜像会保留。网络恢复后可直接重试 `./deploy.sh`。
+也可通过 Workbench 将已校验的离线镜像包上传到 `~/work/`，在项目目录执行以下命令，无需重新克隆或解压镜像包。
+
+```bash
+docker load -i "$HOME/work/logops-images.tar.gz" && ./deploy.sh
+```
+
+### GitHub 不可用时从离线交付包部署
 
 在已安装 Docker 24、Compose v2 和上述依赖的 Ubuntu 22.04
 环境中，将交付目录放到本机，进入该目录后执行：
@@ -126,6 +122,7 @@ sha256sum -c SHA256SUMS
 docker load -i logops-images.tar.gz
 git clone logops-source.bundle logops
 cd logops
+./deploy.sh
 ```
 
 新版 Git bundle 包含 HEAD，普通 clone 会自动检出代码。
@@ -180,9 +177,9 @@ docker compose ps
 
 ### 现场演示顺序
 
-提前完成依赖检查和离线镜像导入。按任务书规定的六步进行演示：
+提前检查依赖，网络受限时可预先导入基础镜像。按任务书规定的六步进行演示：
 
-1. 运行 `git log --oneline -10`、`ls -la`，展示项目结构和部署命令。
+1. 运行 `git --no-pager log --reverse --oneline`、`ls -la`，展示开发历史、项目结构和部署命令。
 2. 连续执行两次 `./init.sh`，确认第二次提示已存在并跳过。
 3. 执行以下命令生成十万行固定样例日志并分析，打开两份输出核对指标。
 

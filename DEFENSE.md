@@ -2,6 +2,16 @@
 
 在教室电脑用阿里云 Workbench 登录老师分配的组账号。除浏览器和备用的 Windows PowerShell 外，以下命令均在 **同一 Workbench 终端** 中逐段执行。先看结果，再运行下一段。
 
+## 只需部署时
+
+在空的工作目录中，若 Docker 和 Compose 已就绪且允许使用 8080，执行以下三条命令。正式答辩请直接从下方的上场前检查开始，按六步演示，无需部署两次。
+
+~~~bash
+git clone https://github.com/zhang304-song/logops.git
+cd logops
+time ./deploy.sh
+~~~
+
 ## 上场前检查
 
 记下老师给的浏览器访问地址和 Web 端口。确认教室网络获准访问该端口。勿改防火墙、安全组、Docker 服务或其他组资源。看板和报表无需登录，直连仅用于已限制来源的演示环境。
@@ -12,15 +22,9 @@ cd ~/work && pwd
 ls -la
 docker version --format 'Client={{.Client.Version}} Server={{.Server.Version}}'
 docker compose version
-docker image inspect nginx:1.31.8 postgres:16-alpine --format '{{index .RepoTags 0}}'
 ~~~
 
-预期为 Docker 24.x、Compose v2 和两种基础镜像。**两种镜像都在就跳过导入**。若缺少，将离线镜像包通过 Workbench 文件管理上传至本组 `~/work/`，执行以下命令。只导入镜像，不还原历史数据。
-
-~~~bash
-docker load -i "$HOME/work/logops-images.tar.gz"
-docker image inspect nginx:1.31.8 postgres:16-alpine --format '{{.Id}}'
-~~~
+课程环境为 Docker 24.x、Compose v2。第 4 步会复用本地镜像，缺少时自动拉取。若已知无法联网，可预先通过 Workbench 上传已校验的镜像包到本组 `~/work/`，执行 `docker load -i "$HOME/work/logops-images.tar.gz"`。无需恢复旧数据。
 
 ## 1　克隆并展示仓库（约 1 分钟）
 
@@ -30,7 +34,7 @@ docker image inspect nginx:1.31.8 postgres:16-alpine --format '{{.Id}}'
 cd ~/work && git clone https://github.com/zhang304-song/logops.git && cd logops
 pwd
 git status -sb
-git --no-pager log --oneline -10
+git --no-pager log --reverse --oneline
 if command -v tree >/dev/null; then tree -a -L 2 -I .git; else find . -maxdepth 2 -not -path './.git*' | sort; fi
 sed -n '/^### 三条命令部署/,/^### 浏览器访问/p' README.md
 ~~~
@@ -81,6 +85,11 @@ awk '$9 ~ /^5[0-9][0-9]$/ {n++} END {print n+0}' data/logs/access.log
 
 ~~~bash
 time ./deploy.sh
+~~~
+
+脚本分别检查 `nginx:1.31.8` 和 `postgres:16-alpine`，只拉取缺失项。每个镜像默认超时 120 秒，首次下载也计入耗时。看到 `PASS: LogOps 一键部署成功` 后再执行以下检查。
+
+~~~bash
 docker compose ps
 docker compose exec -T web whoami
 docker image inspect "$(docker compose images -q web)" --format '{{.Size}} bytes'
@@ -175,6 +184,7 @@ make help
 ## 现场排错
 
 - **GitHub 暂时不通**　直连仓库失败且老师允许离线克隆时，把同版本的 `logops-source.bundle` 放进 `~/work`。在没有同名目录时运行 `cd ~/work && git clone ./logops-source.bundle logops && cd logops`，从第 1 步的 `pwd` 继续。
+- **镜像拉取失败或超时**　保留当前项目与 `.env`。网络恢复后重试 `time ./deploy.sh`，或将已校验的 `logops-images.tar.gz` 上传至本组 `~/work/`，在项目目录执行 `docker load -i "$HOME/work/logops-images.tar.gz" && time ./deploy.sh`。成功后继续第 4 步的检查。
 - **Compose 显示一串变量未设置**　用 `pwd`、`git rev-parse --show-toplevel` 和 `ls -la .env*` 核对目录，首次克隆先执行 `./init.sh`。旧实例不要重新生成数据库密码。
 - **刚克隆就有健康容器**　用 `docker compose ls` 核对配置文件路径。再执行 `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$(docker compose ps -q web)"`。路径不符先联系老师，不要在新目录接管原实例。
 - **已有部署仅更换端口或绑定地址**　先在原项目目录修改 `.env`，再执行 `docker compose config -q && docker compose up -d --no-build --pull never --no-deps --wait web`，用 `docker compose ps` 确认映射。单独 restart 不会重建端口映射。
